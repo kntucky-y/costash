@@ -1,26 +1,22 @@
-import { database } from "./database";
-import type { Currency } from "./money";
+import { sql } from "./database";
 import type { Year } from "./year";
 
 /** The current year, or null before the first one starts. */
-export async function loadYear(): Promise<Year | null> {
-  const { data, error } = await database
-    .from("years")
-    .select("id, currency, time_zone, start_date, total_days, today, draws(day, number, saved_at)")
-    .order("created_at", { ascending: false })
-    .order("day", { referencedTable: "draws" })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`Could not load the year (${error.code})`);
-  if (!data) return null;
-  return {
-    id: data.id,
-    // The table only accepts these currencies.
-    currency: data.currency as Currency,
-    timeZone: data.time_zone,
-    startDate: data.start_date,
-    totalDays: data.total_days,
-    today: data.today ?? 1,
-    draws: data.draws.map(({ day, number, saved_at }) => ({ day, number, savedAt: saved_at })),
-  };
+export async function loadYear() {
+  const [year] = await sql<Year[]>`
+    select
+      id, currency, time_zone as "timeZone", start_date::text as "startDate",
+      total_days as "totalDays", day_at(start_date, time_zone, now()) as today,
+      coalesce(
+        (
+          select json_agg(
+            json_build_object('day', day, 'number', number, 'savedAt', saved_at) order by day
+          )
+          from draws where year_id = years.id
+        ),
+        '[]'
+      ) as draws
+    from years order by created_at desc limit 1
+  `;
+  return year ?? null;
 }

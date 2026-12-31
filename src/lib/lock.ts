@@ -3,8 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const KEY_COOKIE = "key";
 
 /**
- * What an unlocked device keeps in its cookie. It can't be made without the server's secret, and
- * it stops working when the passphrase changes.
+ * What an unlocked device keeps in its cookie. The secret is the database address, which holds a
+ * long random password. Changing that or the passphrase locks every device.
  */
 export const deviceKey = (passphrase: string, secret: string) =>
   createHmac("sha256", secret).update(passphrase).digest("base64url");

@@ -1,4 +1,4 @@
-import { PASSPHRASE, SUPABASE_SECRET_KEY } from "astro:env/server";
+import { DATABASE_URL, PASSPHRASE } from "astro:env/server";
 import { defineMiddleware } from "astro:middleware";
 import { deviceKey, isSame, KEY_COOKIE } from "@/lib/lock";
 
@@ -9,7 +9,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const { locals, cookies, url } = context;
   const key = cookies.get(KEY_COOKIE)?.value ?? "";
-  locals.unlocked = isSame(key, deviceKey(PASSPHRASE, SUPABASE_SECRET_KEY));
+  locals.unlocked = isSame(key, deviceKey(PASSPHRASE, DATABASE_URL));
 
   const isLockedPage = lockedPages.has(url.pathname.replace(/\/$/, ""));
   const response = isLockedPage && !locals.unlocked ? context.redirect("/") : await next();
