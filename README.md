@@ -1,6 +1,6 @@
-# Cosav
+# costash
 
-Short for "couples saving": a saving tracker for two. Draw a number each day, each save that amount,
+Short for "couple's stash": a saving tracker for two. Draw a number each day, each save that amount,
 and fill your coin in a year.
 
 - Every number from 1 to 365 comes up once, or to 366 when the year has a February 29.
@@ -8,9 +8,9 @@ and fill your coin in a year.
 - Missed days wait for you. Catch up whenever you like.
 - Both phones share one coin and history, opened with one passphrase.
 
-Cosav only keeps track. It never holds or moves money.
+costash only keeps track. It never holds or moves money.
 
-There's no public Cosav to sign up for. Each couple runs their own copy, so your savings stay in your
+There's no public costash to sign up for. Each couple runs their own copy, so your savings stay in your
 own database. Built with Astro, Tailwind and Postgres.
 
 ## Run your own copy
