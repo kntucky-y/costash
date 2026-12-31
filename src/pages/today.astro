@@ -3,7 +3,7 @@ import DrawPanel from "@/components/DrawPanel.astro";
 import Base from "@/layouts/Base.astro";
 import { loadYear } from "@/lib/load-year";
 
-const year = await loadYear(Astro.locals.supabase);
+const year = await loadYear();
 if (!year) return Astro.redirect("/start");
 ---
 

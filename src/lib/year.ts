@@ -20,12 +20,15 @@ export interface Year {
   draws: Draw[];
 }
 
+/** Everyone puts in the drawn amount, so each number counts this many times. */
+export const PEOPLE = 2;
+
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export const fullTotal = (totalDays: number) => (totalDays * (totalDays + 1)) / 2;
+export const fullTotal = (totalDays: number) => (PEOPLE * totalDays * (totalDays + 1)) / 2;
 
 const sumSaved = (draws: Draw[]) =>
-  draws.reduce((sum, draw) => sum + (draw.savedAt ? draw.number : 0), 0);
+  draws.reduce((sum, draw) => sum + (draw.savedAt ? draw.number * PEOPLE : 0), 0);
 
 export const isFinished = ({ draws, totalDays }: Year) =>
   draws.length === totalDays && draws.every((draw) => draw.savedAt);
@@ -42,12 +45,13 @@ export function describeYear(year: Year, keepLast = false) {
   const nextDay = draws.length + 1;
   const unsaved = draws.filter((draw) => !draw.savedAt).length;
 
-  let note = "Draw your number, then save that amount.";
-  if (shown && !shown.savedAt) note = "Put this in your piggy bank or savings app.";
+  let note = "Draw a number, then each save that amount.";
+  if (shown && !shown.savedAt)
+    note = `Each of you saves this. Together that's ${formatMoney(shown.number * PEOPLE, currency)}.`;
   else if (shown && waiting > 0) note = "Saved. Another draw is waiting.";
   else if (shown && nextDay <= totalDays) note = `Saved. Come back tomorrow for day ${nextDay}.`;
   else if (shown && unsaved > 0) note = "Saved. Every number is drawn. The rest are in History.";
-  else if (shown) note = "Your coin is full. You saved every number.";
+  else if (shown) note = "Your coin is full. You both saved every number.";
 
   return {
     shown,
@@ -70,7 +74,7 @@ export function describeYear(year: Year, keepLast = false) {
       .reverse()
       .map((draw) => ({
         date: formatDate(dateOfDay(startDate, draw.day), { month: "short", day: "numeric" }),
-        amount: formatMoney(draw.number, currency),
+        amount: formatMoney(draw.number * PEOPLE, currency),
       })),
   };
 }
@@ -93,7 +97,8 @@ export function groupByMonth({ draws, startDate, timeZone, currency }: Year, onl
         month: "short",
         day: "numeric",
       }),
-      amount: formatMoney(draw.number, currency),
+      amount: formatMoney(draw.number * PEOPLE, currency),
+      each: formatMoney(draw.number, currency),
       savedOn:
         draw.savedAt &&
         formatDate(dateIn(timeZone, new Date(draw.savedAt)), { month: "short", day: "numeric" }),

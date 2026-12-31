@@ -6,7 +6,7 @@ import { CURRENCIES } from "@/lib/money";
 import { isFinished } from "@/lib/year";
 
 const result = Astro.getActionResult(actions.startYear);
-const year = await loadYear(Astro.locals.supabase);
+const year = await loadYear();
 if (year && !isFinished(year)) return Astro.redirect("/today");
 
 const names = new Intl.DisplayNames("en", { type: "currency" });
@@ -20,7 +20,7 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
     data-start
     class="mx-auto grid max-w-md gap-6 px-6 py-12"
   >
-    <h1 class="text-xl font-bold">Start your saving year</h1>
+    <h1 class="text-xl font-bold">Start your saving year together</h1>
     {
       result?.error && (
         <p role="alert" class="text-danger">
@@ -42,15 +42,15 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
       <span class="text-sm text-muted">Your next draw opens at midnight here.</span>
     </label>
     <div class="grid gap-2 rounded-card border border-line bg-surface p-6">
-      <p>If you save every number, you'll have</p>
+      <p>If you both save every number, you'll have</p>
       <p data-goal class="text-5xl leading-none font-extrabold tracking-tight tabular-nums"></p>
       <p data-dates class="text-sm text-muted"></p>
       <p class="text-sm text-muted">
-        Each number is saved at face value, so some days are 1 and some are over 300. You can't
-        change the currency later.
+        You each put in the drawn number, so some days are 1 each and some are over 300 each. You
+        can't change the currency later.
       </p>
     </div>
-    <button class="button-main">Start my year</button>
+    <button class="button-main">Start our year</button>
   </form>
 </Base>
 

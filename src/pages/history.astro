@@ -4,7 +4,7 @@ import { loadYear } from "@/lib/load-year";
 import { formatMoney } from "@/lib/money";
 import { describeYear, groupByMonth } from "@/lib/year";
 
-const year = await loadYear(Astro.locals.supabase);
+const year = await loadYear();
 if (!year) return Astro.redirect("/start");
 
 const onlyUnsaved = Astro.url.searchParams.get("show") === "unsaved";
@@ -58,16 +58,19 @@ const filters = [
             {!onlyUnsaved && <p class="text-sm text-muted tabular-nums">{month.saved} saved</p>}
           </div>
           <ul class="divide-y divide-line">
-            {month.entries.map(({ day, date, amount, savedOn }) => (
+            {month.entries.map(({ day, date, amount, each, savedOn }) => (
               <li class="grid grid-cols-[1fr_auto_104px] items-center gap-4 py-2">
                 <div>
                   <p>{date}</p>
                   <p class="text-sm text-muted">
                     Day {day}
-                    {savedOn && `, saved ${savedOn}`}
+                    {savedOn && <span class="whitespace-nowrap">saved {savedOn}</span>}
                   </p>
                 </div>
-                <p class="text-xl font-bold tabular-nums">{amount}</p>
+                <div class="text-right tabular-nums">
+                  <p class="text-xl font-bold">{amount}</p>
+                  <p class="text-sm text-muted">{each} each</p>
+                </div>
                 <button
                   type="button"
                   data-set-saved={savedOn ? "false" : "true"}
@@ -78,7 +81,7 @@ const filters = [
                   ]}
                 >
                   <span class={savedOn ? "underline-slide" : undefined}>
-                    {savedOn ? "Undo" : "I saved it"}
+                    {savedOn ? "Undo" : "We saved it"}
                   </span>
                   <span class="sr-only">
                     , {amount} from day {day}
@@ -99,6 +102,11 @@ const filters = [
 
   const yearId = document.querySelector<HTMLElement>("[data-year-id]")?.dataset.yearId ?? "";
   const problem = document.querySelector<HTMLElement>("[data-error]");
+
+  // Coming back to the page shows what the other person did meanwhile.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) location.reload();
+  });
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-set-saved]")) {
     button.addEventListener("click", async () => {
