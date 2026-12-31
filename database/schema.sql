@@ -22,9 +22,12 @@ create table draws (
   unique (year_id, number)
 );
 
--- When someone tried a passphrase, to slow down guessing. Never holds more than 20 rows.
+-- When someone tried a passphrase, to slow down guessing. Never holds more than 1,000 rows, and the
+-- next try clears those older than an hour.
 create table unlock_attempts (
-  tried_at timestamptz not null default now()
+  tried_at timestamptz not null default now(),
+  -- Tells visitors apart by a scrambled address, never the address itself.
+  client text not null default ''
 );
 
 -- Which day of the year it is where the person lives, starting at 1.
@@ -120,16 +123,19 @@ begin
 end;
 $$;
 
--- Records a passphrase try and says whether it may go ahead: at most 20 an hour, from everyone.
--- shortcut: strangers can use up the tries and block new devices, count per address if they do.
-create function allow_unlock() returns boolean
+-- Records a passphrase try and says whether it may go ahead: at most 20 an hour for each visitor.
+-- shortcut: 1,000 an hour from everyone also blocks new devices, add a firewall if that happens.
+create function allow_unlock(p_client text default '') returns boolean
 language plpgsql
 as $$
 begin
   perform pg_advisory_xact_lock(2);
   delete from unlock_attempts where tried_at < now() - interval '1 hour';
-  if (select count(*) from unlock_attempts) >= 20 then return false; end if;
-  insert into unlock_attempts default values;
+  if (select count(*) from unlock_attempts where client = p_client) >= 20
+    or (select count(*) from unlock_attempts) >= 1000 then
+    return false;
+  end if;
+  insert into unlock_attempts (client) values (p_client);
   return true;
 end;
 $$;

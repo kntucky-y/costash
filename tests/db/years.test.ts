@@ -129,14 +129,22 @@ it("marks a number saved, keeps the first date, and undoes it", async () => {
   await expect(save(id, 2)).rejects.toThrow("draw_not_found");
 });
 
-it("allows 20 passphrase tries an hour, even all at once", async () => {
-  const attempt = () => sql`select allow_unlock() as allowed`;
-  const tries = await Promise.all(Array.from({ length: 25 }, attempt));
+it("allows each visitor 20 passphrase tries an hour, even all at once", async () => {
+  const attempt = (client = "one") => sql`select allow_unlock(${client}) as allowed`;
+  const tries = await Promise.all(Array.from({ length: 25 }, () => attempt()));
   expect(tries.filter(([row]) => row?.allowed)).toHaveLength(20);
+
+  expect(await attempt("another")).toEqual([{ allowed: true }]);
 
   await sql`update unlock_attempts set tried_at = now() - interval '61 minutes'`;
   expect(await attempt()).toEqual([{ allowed: true }]);
   expect(await sql`select tried_at from unlock_attempts`).toHaveLength(1);
+});
+
+it("stops at 1,000 tries an hour from everyone", async () => {
+  await sql`insert into unlock_attempts (client) select n::text from generate_series(1, 999) as n`;
+  expect(await sql`select allow_unlock('last') as allowed`).toEqual([{ allowed: true }]);
+  expect(await sql`select allow_unlock('late') as allowed`).toEqual([{ allowed: false }]);
 });
 
 it("deletes the draws with the year", async () => {
