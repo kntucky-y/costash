@@ -19,7 +19,7 @@ export function dateIn(timeZone: string, now = new Date()) {
 export const dateOfDay = (start: string, day: number) =>
   new Date(parse(start) + (day - 1) * DAY_MS).toISOString().slice(0, 10);
 
-/** How many days a year starting on this date has. Matches `private.days_from` in the database. */
+/** How many days a year starting on this date has. Matches `days_from` in the database. */
 export function daysFrom(start: string) {
   const next = new Date(parse(start));
   // A February 29 start ends on February 28, the way Postgres counts it.
