@@ -6,7 +6,7 @@ import { CURRENCIES } from "@/lib/money";
 import { isFinished } from "@/lib/year";
 
 const result = Astro.getActionResult(actions.startYear);
-const year = await loadYear();
+const year = await loadYear(Astro.locals);
 if (year && !isFinished(year)) return Astro.redirect("/today");
 
 const names = new Intl.DisplayNames("en", { type: "currency" });

@@ -8,7 +8,7 @@ if (deletedYear && !deletedYear.error) return Astro.redirect("/start");
 const locked = Astro.getActionResult(actions.lock);
 if (locked && !locked.error) return Astro.redirect("/");
 
-const year = await loadYear();
+const year = await loadYear(Astro.locals);
 ---
 
 <Base title="Menu">

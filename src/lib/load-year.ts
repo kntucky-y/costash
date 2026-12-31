@@ -2,7 +2,9 @@ import { sql } from "./database";
 import type { Year } from "./year";
 
 /** The current year, or null before the first one starts. */
-export async function loadYear() {
+export async function loadYear(locals: App.Locals) {
+  // The middleware already turns locked devices away. This holds even if a page slips past it.
+  if (!locals.unlocked) throw new Error("Locked");
   const [year] = await sql<Year[]>`
     select
       id, currency, time_zone as "timeZone", start_date::text as "startDate",

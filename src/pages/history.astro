@@ -4,7 +4,7 @@ import { loadYear } from "@/lib/load-year";
 import { formatMoney } from "@/lib/money";
 import { describeYear, groupByMonth } from "@/lib/year";
 
-const year = await loadYear();
+const year = await loadYear(Astro.locals);
 if (!year) return Astro.redirect("/start");
 
 const onlyUnsaved = Astro.url.searchParams.get("show") === "unsaved";
