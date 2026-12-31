@@ -1,0 +1,87 @@
+---
+import { actions } from "astro:actions";
+import Base from "@/layouts/Base.astro";
+import { loadYear } from "@/lib/load-year";
+import { CURRENCIES } from "@/lib/money";
+import { isFinished } from "@/lib/year";
+
+const result = Astro.getActionResult(actions.startYear);
+const year = await loadYear(Astro.locals.supabase);
+if (year && !isFinished(year)) return Astro.redirect("/today");
+
+const names = new Intl.DisplayNames("en", { type: "currency" });
+const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
+---
+
+<Base title="Start your year">
+  <form
+    method="POST"
+    action={actions.startYear}
+    data-start
+    class="mx-auto grid max-w-md gap-6 px-6 py-12"
+  >
+    <h1 class="text-xl font-bold">Start your saving year</h1>
+    {
+      result?.error && (
+        <p role="alert" class="text-danger">
+          Your year didn't start. Check both choices and try again.
+        </p>
+      )
+    }
+    <label class="grid gap-2">
+      <span class="font-bold">Currency</span>
+      <select name="currency" class="field">
+        {CURRENCIES.map((code) => <option value={code}>{`${names.of(code)} (${code})`}</option>)}
+      </select>
+    </label>
+    <label class="grid gap-2">
+      <span class="font-bold">Time zone</span>
+      <select name="timeZone" class="field">
+        {timeZones.map((zone) => <option value={zone}>{zone.replaceAll("_", " ")}</option>)}
+      </select>
+      <span class="text-sm text-muted">Your next draw opens at midnight here.</span>
+    </label>
+    <div class="grid gap-2 rounded-card border border-line bg-surface p-6">
+      <p>If you save every number, you'll have</p>
+      <p data-goal class="text-5xl leading-none font-extrabold tracking-tight tabular-nums"></p>
+      <p data-dates class="text-sm text-muted"></p>
+      <p class="text-sm text-muted">
+        Each number is saved at face value, so some days are 1 and some are over 300. You can't
+        change the currency later.
+      </p>
+    </div>
+    <button class="button-main">Start my year</button>
+  </form>
+</Base>
+
+<script>
+  import { dateIn, dateOfDay, daysFrom, formatDate } from "@/lib/dates";
+  import { CURRENCIES, formatMoney } from "@/lib/money";
+  import { fullTotal } from "@/lib/year";
+
+  const form = document.querySelector<HTMLFormElement>("[data-start]");
+  const currency = form?.querySelector<HTMLSelectElement>("[name=currency]");
+  const timeZone = form?.querySelector<HTMLSelectElement>("[name=timeZone]");
+  const goal = form?.querySelector("[data-goal]");
+  const dates = form?.querySelector("[data-dates]");
+
+  if (form && currency && timeZone && goal && dates) {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // Browsers and servers can use different names for the same place.
+    if (![...timeZone.options].some((option) => option.value === here)) {
+      timeZone.add(new Option(here));
+    }
+    timeZone.value = here;
+
+    const update = () => {
+      const start = dateIn(timeZone.value);
+      const days = daysFrom(start);
+      const long = { month: "long", day: "numeric", year: "numeric" } as const;
+      const code = CURRENCIES.find((option) => option === currency.value) ?? "PHP";
+      goal.textContent = formatMoney(fullTotal(days), code);
+      dates.textContent = `${days} days, from today to ${formatDate(dateOfDay(start, days), long)}.`;
+    };
+    update();
+    form.addEventListener("change", update);
+  }
+</script>
