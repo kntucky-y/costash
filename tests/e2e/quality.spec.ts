@@ -4,22 +4,29 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme, contextOptions: { reducedMotion: "reduce" } });
 
-    test("signed-out pages are accessible", async ({ page }) => {
-      for (const path of ["/", "/?problem=google", "/privacy", "/nothing-here"]) {
+    test("open pages are accessible", async ({ page }) => {
+      for (const path of ["/", "/nothing-here"]) {
         await page.goto(path);
         await expectAccessible(page, path);
       }
     });
 
-    test("member pages are accessible", async ({ page, yearOnDay, person }) => {
-      expect(person.id).toBeTruthy();
+    test("a wrong passphrase is explained accessibly", async ({ page }) => {
+      await page.goto("/");
+      await page.getByLabel("Passphrase").fill("wrong");
+      await button(page, "Open our coin").click();
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expectAccessible(page, "wrong passphrase");
+    });
+
+    test("locked pages are accessible", async ({ page, yearOnDay }) => {
       await page.goto("/start");
       await expectAccessible(page, "/start");
       await yearOnDay(12, 10);
       await page.goto("/today");
       await expectAccessible(page, "ready");
       await button(page, "Draw for day 11").click();
-      await expect(button(page, "I saved it")).toBeFocused();
+      await expect(button(page, "We saved it")).toBeFocused();
       await expectAccessible(page, "drawn");
       await page.goto("/history");
       await expectAccessible(page, "/history");
@@ -40,7 +47,7 @@ test("remembers the chosen theme", async ({ page }) => {
 
 test("nothing scrolls sideways", async ({ page, yearOnDay }) => {
   await yearOnDay(40, 38);
-  for (const path of ["/today", "/history", "/menu", "/privacy"]) {
+  for (const path of ["/today", "/history", "/menu"]) {
     await page.goto(path);
     for (const width of [320, 375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });

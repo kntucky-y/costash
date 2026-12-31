@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database } from "@/lib/database.types";
+
+export const testPassphrase = "a passphrase for tests";
 
 export type Client = SupabaseClient<Database>;
 
@@ -28,28 +29,25 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
 export function clients(stack = localStack()) {
   return {
     server: createClient<Database>(stack.url, stack.secretKey, options),
-    visitor: (): Client => createClient<Database>(stack.url, stack.publishableKey, options),
+    /** Anyone on the internet, with the key Supabase treats as public. */
+    stranger: createClient<Database>(stack.url, stack.publishableKey, options),
   };
 }
 
-export async function createPerson({ server, visitor }: ReturnType<typeof clients>) {
-  const email = `saver-${randomUUID()}@example.test`;
-  const password = randomBytes(18).toString("base64url");
-  const created = await server.auth.admin.createUser({ email, password, email_confirm: true });
-  if (created.error) throw created.error;
-  const client = visitor();
-  const signedIn = await client.auth.signInWithPassword({ email, password });
-  if (signedIn.error) throw signedIn.error;
-  return { id: created.data.user.id, client, session: signedIn.data.session };
+/** Empties the local database. There is one shared year, so tests can't run side by side. */
+export async function clearEverything(server: Client) {
+  const years = await server.from("years").delete().not("id", "is", null);
+  const attempts = await server.from("unlock_attempts").delete().not("id", "is", null);
+  if (years.error ?? attempts.error) throw years.error ?? attempts.error;
 }
 
 /** A calendar date some days before now, in UTC. */
 export const daysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Starts a year for someone, moved into the past so that today is the given day. */
-export async function startYearOnDay(server: Client, client: Client, day: number, totalDays = 365) {
-  const { data: id, error } = await client.rpc("start_year", {
+/** Starts the year, moved into the past so that today is the given day. */
+export async function startYearOnDay(server: Client, day: number, totalDays = 365) {
+  const { data: id, error } = await server.rpc("start_year", {
     p_currency: "PHP",
     p_time_zone: "UTC",
   });

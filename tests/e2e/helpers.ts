@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
-import { createServerClient } from "@supabase/ssr";
-import { clients, createPerson, localStack, startYearOnDay } from "../local-stack";
+import { deviceKey, KEY_COOKIE } from "@/lib/lock";
+import {
+  clearEverything,
+  clients,
+  localStack,
+  startYearOnDay,
+  testPassphrase,
+} from "../local-stack";
 
 export { expect };
 
@@ -14,41 +20,40 @@ export async function expectAccessible(page: Page, name: string) {
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 
-type Person = Awaited<ReturnType<typeof createPerson>>;
-
 interface Fixtures {
-  /** A new person whose session is already in the browser, since Google can't be automated. */
-  person: Person;
-  /** Starts their year so that today is `day`, with the first `drawn` days drawn and saved. */
+  /** Empties the shared database before each test. */
+  clean: undefined;
+  /** Makes this browser one that already entered the passphrase. */
+  unlocked: undefined;
+  /** Starts the year so that today is `day`, with the first `drawn` days drawn and saved. */
   yearOnDay: (day: number, drawn?: number, totalDays?: number) => Promise<string>;
 }
 
 const stack = localStack();
-const { server, visitor } = clients(stack);
+export const { server } = clients(stack);
+
+export const deviceCookie = {
+  name: KEY_COOKIE,
+  value: deviceKey(testPassphrase, stack.secretKey),
+};
 
 export const test = base.extend<Fixtures>({
-  person: async ({ context, baseURL }, use) => {
-    const person = await createPerson({ server, visitor });
-    const jar = new Map<string, string>();
-    const client = createServerClient(stack.url, stack.publishableKey, {
-      cookies: {
-        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-        setAll: (changes) => {
-          for (const { name, value } of changes) jar.set(name, value);
-        },
-      },
-    });
-    const { error } = await client.auth.setSession(person.session);
-    if (error) throw error;
-    await context.addCookies(
-      [...jar].map(([name, value]) => ({ name, value, url: baseURL ?? "" })),
-    );
-    await use(person);
-    await server.auth.admin.deleteUser(person.id);
+  clean: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the braces.
+    async ({}, use) => {
+      await clearEverything(server);
+      await use(undefined);
+    },
+    { auto: true },
+  ],
+  unlocked: async ({ context, baseURL }, use) => {
+    await context.addCookies([{ ...deviceCookie, url: baseURL ?? "" }]);
+    await use(undefined);
   },
-  yearOnDay: async ({ person }, use) => {
+  // Unlocks too, since a year is no use without it.
+  yearOnDay: async ({ unlocked: _ }, use) => {
     await use(async (day, drawn = 0, totalDays = 365) => {
-      const id = await startYearOnDay(server, person.client, day, totalDays);
+      const id = await startYearOnDay(server, day, totalDays);
       const rows = Array.from({ length: drawn }, (_, index) => ({
         year_id: id,
         day: index + 1,

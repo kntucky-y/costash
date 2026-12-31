@@ -1,12 +1,12 @@
-import { button, expect, test } from "./helpers";
+import { testPassphrase } from "../local-stack";
+import { button, deviceCookie, expect, server, test } from "./helpers";
 
-test("starts a year with the full total shown first", async ({ page, person }) => {
-  expect(person.id).toBeTruthy();
+test("starts a year with the full total shown first", async ({ page, unlocked: _ }) => {
   await page.goto("/today");
   await expect(page).toHaveURL("/start");
   await page.getByLabel("Currency").selectOption("USD");
-  await expect(page.locator("[data-goal]")).toHaveText(/^\$6[67],\d{3}$/);
-  await button(page, "Start my year").click();
+  await expect(page.locator("[data-goal]")).toHaveText(/^\$13[34],\d{3}$/);
+  await button(page, "Start our year").click();
   await expect(page).toHaveURL("/today");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Day 1 of 36[56]$/);
 });
@@ -16,24 +16,24 @@ test("draws, keeps the number after a refresh, saves and undoes", async ({ page,
   await page.goto("/today");
   const amount = page.locator("[data-amount]");
   const total = page.locator("[data-total]");
-  await expect(total).toHaveText("₱6");
-  await expect(page.locator("[data-recent-row]")).toHaveText([/₱3/, /₱2/, /₱1/]);
+  await expect(total).toHaveText("₱12");
+  await expect(page.locator("[data-recent-row]")).toHaveText([/₱6/, /₱4/, /₱2/]);
 
   await button(page, "Draw for day 4").click();
-  await expect(button(page, "I saved it")).toBeFocused();
+  await expect(button(page, "We saved it")).toBeFocused();
   const drawn = (await amount.textContent()) ?? "";
   await page.reload();
   await expect(amount).toHaveText(drawn);
 
-  await button(page, "I saved it").click();
-  await expect(total).not.toHaveText("₱6");
+  await button(page, "We saved it").click();
+  await expect(total).not.toHaveText("₱12");
   await button(page, "Mark as not saved").click();
-  await expect(total).toHaveText("₱6");
+  await expect(total).toHaveText("₱12");
 
   // An unsaved number doesn't block the next draw.
   await button(page, "Draw today's number").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day 5 of 365");
-  await button(page, "I saved it").click();
+  await button(page, "We saved it").click();
   await expect(page.getByText("Come back tomorrow for day 6.").first()).toBeVisible();
   await expect(page.locator("[data-draw]")).toBeHidden();
 });
@@ -51,7 +51,7 @@ test("shows past savings and saves an older number", async ({ page, yearOnDay })
 
   await page.getByRole("link", { name: "Not saved yet" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
-  await button(page, /^I saved it.*day 4$/).click();
+  await button(page, /^We saved it.*day 4$/).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("4 of 365 numbers saved.")).toBeVisible();
 });
@@ -65,7 +65,7 @@ test("explains a failed draw and lets it be retried", async ({ page, yearOnDay }
   await expect(page.locator("[data-amount]")).toHaveText("₱?");
   await page.unroute("**/_actions/**");
   await button(page, "Draw today's number").click();
-  await expect(button(page, "I saved it")).toBeFocused();
+  await expect(button(page, "We saved it")).toBeFocused();
 });
 
 test("finishes a full coin and offers a new year", async ({ page, yearOnDay }) => {
@@ -73,54 +73,100 @@ test("finishes a full coin and offers a new year", async ({ page, yearOnDay }) =
   await page.goto("/today");
   await button(page, "Draw for day 365").click();
   await expect(page.locator("[data-amount]")).toHaveText("₱365");
-  await button(page, "I saved it").click();
-  await expect(page.locator("[data-total]")).toHaveText("₱66,795");
+  await button(page, "We saved it").click();
+  await expect(page.locator("[data-total]")).toHaveText("₱133,590");
   await page.getByRole("link", { name: "Start a new year" }).click();
-  await button(page, "Start my year").click();
+  await button(page, "Start our year").click();
   await expect(page.locator("[data-total]")).toHaveText("₱0");
 });
 
-test("deletes a year, then the account", async ({ page, yearOnDay }) => {
+test("shows both phones the same coin", async ({ page, yearOnDay, browser, baseURL }) => {
+  await yearOnDay(1);
+  const other = await browser.newContext({ baseURL: baseURL ?? "" });
+  await other.addCookies([{ ...deviceCookie, url: baseURL ?? "" }]);
+  const theirs = await other.newPage();
+  await page.goto("/today");
+  await theirs.goto("/today");
+
+  // Both draw the same day from pages opened before either draw.
+  await Promise.all([
+    button(page, "Draw today's number").click(),
+    button(theirs, "Draw today's number").click(),
+  ]);
+  await expect(button(page, "We saved it")).toBeFocused();
+  await expect(button(theirs, "We saved it")).toBeFocused();
+  const drawn = (await page.locator("[data-amount]").textContent()) ?? "";
+  await expect(theirs.locator("[data-amount]")).toHaveText(drawn);
+
+  await button(page, "We saved it").click();
+  const both = `₱${(Number(drawn.slice(1)) * 2).toLocaleString("en")}`;
+  await expect(page.locator("[data-total]")).toHaveText(both);
+  // Coming back to the app on the other phone.
+  await theirs.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(theirs.locator("[data-total]")).toHaveText(both);
+  await other.close();
+});
+
+test("deletes the year after asking", async ({ page, yearOnDay }) => {
   await yearOnDay(3, 2);
   await page.goto("/menu");
   await page.getByText("Delete this year", { exact: true }).click();
   await button(page, "Delete this year for good").click();
   await expect(page).toHaveURL("/start");
+});
+
+test("opens with the passphrase, stays open, and locks again", async ({ page, yearOnDay }) => {
+  await yearOnDay(1);
+  await page.context().clearCookies();
+  await page.goto("/");
+  await page.getByLabel("Passphrase").fill("not the passphrase");
+  await button(page, "Open our coin").click();
+  await expect(page.getByRole("alert")).toHaveText(/not the passphrase/);
+
+  await page.getByLabel("Passphrase").fill(`${testPassphrase} `);
+  await button(page, "Open our coin").click();
+  await expect(page).toHaveURL("/today");
+  await page.goto("/");
+  await expect(page).toHaveURL("/today");
 
   await page.goto("/menu");
-  await page.getByText("Delete my account", { exact: true }).click();
-  await button(page, "Delete my account for good").click();
+  await button(page, "Lock this device").click();
   await expect(page).toHaveURL("/");
   await page.goto("/today");
   await expect(page).toHaveURL("/");
 });
 
-test("signs out", async ({ page, yearOnDay }) => {
-  await yearOnDay(1);
-  await page.goto("/menu");
-  await button(page, "Sign out").click();
-  await expect(page).toHaveURL("/");
-  await expect(button(page, "Continue with Google")).toBeVisible();
+test("stops guessing after 20 tries", async ({ page }) => {
+  await Promise.all(Array.from({ length: 20 }, () => server.rpc("allow_unlock")));
+  await page.goto("/");
+  await page.getByLabel("Passphrase").fill(testPassphrase);
+  await button(page, "Open our coin").click();
+  await expect(page.getByRole("alert")).toHaveText(/Too many tries/);
 });
 
-test("keeps signed-out visitors and other sites out", async ({ page, request, baseURL }) => {
+test("keeps out devices without the right key", async ({ page, request, baseURL }) => {
+  await page
+    .context()
+    .addCookies([{ name: deviceCookie.name, value: "made-up", url: baseURL ?? "" }]);
   for (const path of ["/today", "/history", "/start", "/menu"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
-  const draw = await request.post("/_actions/drawNumber", {
-    headers: { Origin: baseURL ?? "" },
-    data: { yearId: "00000000-0000-4000-8000-000000000000", day: 1 },
-  });
-  expect(draw.status()).toBe(401);
-  const forged = await request.post("/auth/sign-out", {
+  const yearId = "00000000-0000-4000-8000-000000000000";
+  const headers = { Origin: baseURL ?? "" };
+  const refused = await Promise.all([
+    request.post("/_actions/drawNumber", { headers, data: { yearId, day: 1 } }),
+    request.post("/_actions/setSaved", { headers, data: { yearId, day: 1, saved: true } }),
+    request.post("/_actions/deleteYear", { headers, multipart: { yearId } }),
+    request.post("/_actions/startYear", {
+      headers,
+      multipart: { currency: "PHP", timeZone: "UTC" },
+    }),
+  ]);
+  expect(refused.map((response) => response.status())).toEqual([401, 401, 401, 401]);
+  const forged = await request.post("/_actions/deleteYear", {
     headers: { Origin: "https://example.test" },
-    form: {},
+    multipart: { yearId },
   });
   expect(forged.status()).toBe(403);
-});
-
-test("explains a sign-in that didn't finish", async ({ page }) => {
-  await page.goto("/auth/callback?error=access_denied");
-  await expect(page.getByRole("alert")).toHaveText(/Google sign-in didn't finish/);
 });
