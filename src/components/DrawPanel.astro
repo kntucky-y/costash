@@ -1,0 +1,96 @@
+---
+import Coin from "@/components/Coin.astro";
+import { formatMoney } from "@/lib/money";
+import { describeYear, type Year } from "@/lib/year";
+
+interface Props {
+  year: Year;
+}
+
+const { year } = Astro.props;
+const view = describeYear(year);
+const money = (amount: number) => formatMoney(amount, year.currency);
+---
+
+<section
+  data-panel
+  data-year={JSON.stringify(year)}
+  class="relative mx-auto grid max-w-[1360px] items-center gap-8 px-6 py-8 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[380px_1fr] lg:gap-32 lg:px-12"
+>
+  <div class="grid justify-items-start gap-6">
+    <h1 data-heading class="text-xl font-bold">{view.heading}</h1>
+    <p
+      data-amount
+      class:list={[
+        "text-8xl leading-none font-extrabold tracking-tight tabular-nums lg:text-9xl",
+        !view.shown && "text-muted",
+      ]}
+    >
+      {view.shown ? money(view.shown.number) : money(0).replace("0", "?")}
+    </p>
+    <p data-note>{view.note}</p>
+    <div class="flex flex-wrap gap-3 max-lg:w-full">
+      <button
+        type="button"
+        data-save
+        hidden={!view.shown || view.shown.saved}
+        class="button-main max-lg:w-full">I saved it</button
+      >
+      <button
+        type="button"
+        data-draw
+        hidden={!view.nextDay}
+        class:list={["button-main max-lg:w-full", view.shown && !view.shown.saved && "button-quiet"]}
+        >{view.drawLabel}</button
+      >
+      <button type="button" data-undo hidden={!view.shown?.saved} class="min-h-12 px-3">
+        <span class="underline-slide">Mark as not saved</span>
+      </button>
+    </div>
+    <div>
+      <p><strong data-total class="tabular-nums">{money(view.saved)}</strong> saved of {view.goal}</p>
+      <p data-left-over class="text-sm text-muted">{view.leftOver}</p>
+    </div>
+    <p data-announce role="status" class="sr-only"></p>
+  </div>
+
+  <!-- Sits behind the coin, so the line passes under the dots and stops at the edge of its own. -->
+  <svg
+    data-connector
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 size-full max-lg:hidden"
+  >
+    <path pathLength="1" class="stroke-text stroke-[1.5px]"></path>
+  </svg>
+
+  <div class="relative mx-auto w-full max-w-[min(100%,calc(100dvh-8rem))]">
+    <Coin
+      totalDays={year.totalDays}
+      draws={year.draws}
+      label={`Coin made of ${year.totalDays} dots, one for each number. Dots fill in as you save.`}
+    />
+  </div>
+</section>
+
+<script>
+  import { startPanel } from "@/lib/draw-panel";
+
+  const panel = document.querySelector<HTMLElement>("[data-panel]");
+  if (panel) startPanel(panel);
+</script>
+
+<style>
+  [data-connector] path {
+    fill: none;
+    stroke-dasharray: 1;
+    stroke-linejoin: round;
+  }
+  [data-connector][data-drawing] path {
+    animation: trace 420ms var(--ease-out-soft);
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+</style>
