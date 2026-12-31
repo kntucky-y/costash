@@ -31,10 +31,10 @@ terms. Vercel's is for personal, non-commercial use.
 6. **Put it online:** import your fork in Vercel and add these two settings before the first deploy.
    The build needs both.
 
-   | Name | Value |
-   |---|---|
-   | `DATABASE_URL` | The connection string from Neon |
-   | `PASSPHRASE` | At least 16 characters, not used anywhere else |
+   | Name           | Value                                          |
+   | -------------- | ---------------------------------------------- |
+   | `DATABASE_URL` | The connection string from Neon                |
+   | `PASSPHRASE`   | At least 16 characters, not used anywhere else |
 
 7. **Start saving:** open the site on both phones and enter the passphrase.
 
