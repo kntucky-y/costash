@@ -1,0 +1,52 @@
+---
+import { COIN_SIZE, layCoin } from "@/lib/coin";
+import type { Draw } from "@/lib/year";
+
+interface Props {
+  totalDays: number;
+  draws: Draw[];
+  label: string;
+}
+
+const { totalDays, draws, label } = Astro.props;
+const { radius, dots } = layCoin(totalDays);
+const states = new Map(draws.map((draw) => [draw.number, draw.saved ? "saved" : "drawn"]));
+---
+
+<svg viewBox={`0 0 ${COIN_SIZE} ${COIN_SIZE}`} role="img" aria-label={label} data-coin>
+  {
+    dots.map(({ number, x, y }) => (
+      <circle cx={x} cy={y} r={radius} data-number={number} data-state={states.get(number)}>
+        <title>{number}</title>
+      </circle>
+    ))
+  }
+</svg>
+
+<style>
+  circle {
+    fill: var(--bg);
+    stroke: var(--muted);
+    stroke-width: 0.4;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: fill 400ms var(--ease-out-soft);
+  }
+  circle[data-state="drawn"] {
+    fill: var(--accent);
+    stroke: var(--text);
+    stroke-width: 0.9;
+  }
+  circle[data-state="saved"] {
+    fill: var(--text);
+    stroke: var(--text);
+  }
+  circle[data-landed] {
+    animation: land 500ms var(--ease-out-soft);
+  }
+  @keyframes land {
+    from {
+      transform: scale(2.4);
+    }
+  }
+</style>
