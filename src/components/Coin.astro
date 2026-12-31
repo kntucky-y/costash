@@ -24,22 +24,27 @@ const states = new Map(draws.map((draw) => [draw.number, draw.savedAt ? "saved" 
 </svg>
 
 <style>
+  /* Small blue dots grow into full green ones, so the states differ by size as well as color. */
   circle {
-    fill: var(--bg);
-    stroke: var(--muted);
-    stroke-width: 0.4;
+    fill: var(--blue);
+    transform: scale(0.6);
     transform-box: fill-box;
     transform-origin: center;
-    transition: fill 400ms var(--ease-out-soft);
+    transition:
+      fill 400ms var(--ease-out-soft),
+      transform 400ms var(--ease-out-soft);
   }
   circle[data-state="drawn"] {
-    fill: var(--accent);
+    fill: var(--surface);
     stroke: var(--text);
-    stroke-width: 0.9;
+    stroke-width: 1.2;
+    transform: none;
   }
   circle[data-state="saved"] {
-    fill: var(--text);
-    stroke: var(--text);
+    fill: var(--green);
+    stroke: var(--green-edge);
+    stroke-width: 0.6;
+    transform: none;
   }
   circle[data-landed] {
     animation: land 500ms var(--ease-out-soft);

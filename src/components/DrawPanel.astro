@@ -34,7 +34,7 @@ const money = (amount: number) => formatMoney(amount, year.currency);
         type="button"
         data-save
         hidden={!view.shown || !!view.shown.savedAt}
-        class="button-main max-lg:w-full">We saved it</button
+        class="button-main button-green max-lg:w-full">We saved it</button
       >
       <button
         type="button"
@@ -53,7 +53,11 @@ const money = (amount: number) => formatMoney(amount, year.currency);
       <p><strong data-total class="tabular-nums">{money(view.saved)}</strong> saved of {view.goal}</p>
       <p data-left-over class="text-sm text-muted">{view.leftOver}</p>
     </div>
-    <section data-recent hidden={view.recent.length === 0} class="w-full max-w-sm">
+    <section
+      data-recent
+      hidden={view.recent.length === 0}
+      class="w-full rounded-card border border-line bg-surface px-6 py-4 lg:max-w-sm"
+    >
       <div class="flex items-baseline justify-between border-b border-line pb-2">
         <h2 class="font-bold">Recent savings</h2>
         <a href="/history" class="py-1 text-sm"><span class="underline-slide">See all</span></a>
