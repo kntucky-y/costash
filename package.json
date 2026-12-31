@@ -16,14 +16,13 @@
     "test": "vitest run --project unit",
     "test:e2e": "playwright test",
     "test:db": "vitest run --project db",
-    "env:local": "node scripts/write-local-env.ts",
-    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && biome check --write src/lib/database.types.ts"
+    "db:start": "docker compose up -d --wait"
   },
   "dependencies": {
     "@astrojs/vercel": "12.0.3",
-    "@supabase/supabase-js": "2.121.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.5",
+    "postgres": "4.4.0",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
@@ -32,7 +31,6 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
-    "supabase": "3.6.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },

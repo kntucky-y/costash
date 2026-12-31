@@ -12,8 +12,7 @@ export default defineConfig({
     schema: {
       // Long enough that guessing it is hopeless.
       PASSPHRASE: envField.string({ ...server, min: 16 }),
-      SUPABASE_URL: envField.string({ ...server, url: true }),
-      SUPABASE_SECRET_KEY: envField.string(server),
+      DATABASE_URL: envField.string({ ...server, url: true }),
     },
   },
   fonts: [
