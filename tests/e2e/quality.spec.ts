@@ -46,8 +46,8 @@ test("remembers the chosen theme", async ({ page }) => {
 });
 
 test("nothing scrolls sideways", async ({ page, yearOnDay }) => {
-  await yearOnDay(40, 38);
-  for (const path of ["/today", "/history", "/menu"]) {
+  await yearOnDay(400, 365);
+  for (const path of ["/start", "/today", "/history", "/menu"]) {
     await page.goto(path);
     for (const width of [320, 375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
