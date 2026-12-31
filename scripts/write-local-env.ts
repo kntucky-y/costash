@@ -20,10 +20,11 @@ const read = (key: string) => {
 };
 
 const lines = [
-  "SITE_URL=http://localhost:4321",
+  "PASSPHRASE=only-for-local-testing",
   `SUPABASE_URL=${read("API_URL")}`,
-  `SUPABASE_PUBLISHABLE_KEY=${read("PUBLISHABLE_KEY")}`,
   `SUPABASE_SECRET_KEY=${read("SECRET_KEY")}`,
 ];
 writeFileSync(".env.local", `${lines.join("\n")}\n`, { mode: 0o600 });
-console.log("Wrote .env.local for the local stack.");
+console.log(
+  "Wrote .env.local for the local stack. The local passphrase is only-for-local-testing.",
+);

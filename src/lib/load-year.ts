@@ -1,10 +1,10 @@
+import { database } from "./database";
 import type { Currency } from "./money";
-import type { UserClient } from "./supabase/clients";
 import type { Year } from "./year";
 
-/** The signed-in person's latest year, or null before they start one. */
-export async function loadYear(supabase: UserClient): Promise<Year | null> {
-  const { data, error } = await supabase
+/** The current year, or null before the first one starts. */
+export async function loadYear(): Promise<Year | null> {
+  const { data, error } = await database
     .from("years")
     .select("id, currency, time_zone, start_date, total_days, today, draws(day, number, saved_at)")
     .order("created_at", { ascending: false })

@@ -1,9 +1,9 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
 
-// Prerendered pages don't know who is visiting, so they show no member links.
+// Prerendered pages don't know if this device is unlocked, so they show no member links.
 const links =
-  !Astro.isPrerendered && Astro.locals.user
+  !Astro.isPrerendered && Astro.locals.unlocked
     ? [
         { label: "Today", href: "/today" },
         { label: "History", href: "/history" },

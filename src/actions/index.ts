@@ -1,11 +1,12 @@
 import { ActionError, defineAction } from "astro:actions";
+import { PASSPHRASE, SUPABASE_SECRET_KEY } from "astro:env/server";
 import { z } from "astro/zod";
+import { database } from "@/lib/database";
+import { deviceKey, isSame, KEY_COOKIE } from "@/lib/lock";
 import { CURRENCIES } from "@/lib/money";
-import { createAdminClient } from "@/lib/supabase/clients";
 
-function requireUser(locals: App.Locals) {
-  if (!locals.user) throw new ActionError({ code: "UNAUTHORIZED" });
-  return { supabase: locals.supabase, user: locals.user };
+function requireUnlocked(locals: App.Locals) {
+  if (!locals.unlocked) throw new ActionError({ code: "UNAUTHORIZED" });
 }
 
 /** Turns a refusal from a database function into one the page can explain. */
@@ -23,12 +24,38 @@ function fail(error: { code?: string | undefined; message: string }): never {
 const day = z.number().int().min(1).max(366);
 
 export const server = {
+  unlock: defineAction({
+    accept: "form",
+    input: z.object({ passphrase: z.string().max(200) }),
+    handler: async ({ passphrase }, { cookies }) => {
+      const { data: allowed, error } = await database.rpc("allow_unlock");
+      if (error) fail(error);
+      if (!allowed) throw new ActionError({ code: "TOO_MANY_REQUESTS" });
+      // Phone keyboards like to add a space at the end.
+      if (!isSame(passphrase.trim(), PASSPHRASE)) throw new ActionError({ code: "FORBIDDEN" });
+      cookies.set(KEY_COOKIE, deviceKey(PASSPHRASE, SUPABASE_SECRET_KEY), {
+        httpOnly: true,
+        secure: import.meta.env.PROD,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 365 * 24 * 60 * 60,
+      });
+    },
+  }),
+
+  lock: defineAction({
+    accept: "form",
+    handler: async (_, { cookies }) => {
+      cookies.delete(KEY_COOKIE, { path: "/" });
+    },
+  }),
+
   startYear: defineAction({
     accept: "form",
     input: z.object({ currency: z.enum(CURRENCIES), timeZone: z.string().min(1).max(64) }),
     handler: async ({ currency, timeZone }, { locals }) => {
-      const { supabase } = requireUser(locals);
-      const { error } = await supabase.rpc("start_year", {
+      requireUnlocked(locals);
+      const { error } = await database.rpc("start_year", {
         p_currency: currency,
         p_time_zone: timeZone,
       });
@@ -39,8 +66,8 @@ export const server = {
   drawNumber: defineAction({
     input: z.object({ yearId: z.uuid(), day }),
     handler: async ({ yearId, day }, { locals }) => {
-      const { supabase } = requireUser(locals);
-      const { data, error } = await supabase.rpc("draw_number", { p_year_id: yearId, p_day: day });
+      requireUnlocked(locals);
+      const { data, error } = await database.rpc("draw_number", { p_year_id: yearId, p_day: day });
       if (error) fail(error);
       return data;
     },
@@ -49,8 +76,8 @@ export const server = {
   setSaved: defineAction({
     input: z.object({ yearId: z.uuid(), day, saved: z.boolean() }),
     handler: async ({ yearId, day, saved }, { locals }) => {
-      const { supabase } = requireUser(locals);
-      const { error } = await supabase.rpc("set_saved", {
+      requireUnlocked(locals);
+      const { error } = await database.rpc("set_saved", {
         p_year_id: yearId,
         p_day: day,
         p_saved: saved,
@@ -63,19 +90,9 @@ export const server = {
     accept: "form",
     input: z.object({ yearId: z.uuid() }),
     handler: async ({ yearId }, { locals }) => {
-      const { supabase } = requireUser(locals);
-      const { error } = await supabase.from("years").delete().eq("id", yearId);
+      requireUnlocked(locals);
+      const { error } = await database.from("years").delete().eq("id", yearId);
       if (error) fail(error);
-    },
-  }),
-
-  deleteAccount: defineAction({
-    accept: "form",
-    handler: async (_, { locals }) => {
-      const { supabase, user } = requireUser(locals);
-      const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
-      if (error) fail(error);
-      await supabase.auth.signOut({ scope: "local" });
     },
   }),
 };

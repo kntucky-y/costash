@@ -5,57 +5,40 @@ import { loadYear } from "@/lib/load-year";
 
 const deletedYear = Astro.getActionResult(actions.deleteYear);
 if (deletedYear && !deletedYear.error) return Astro.redirect("/start");
-const deletedAccount = Astro.getActionResult(actions.deleteAccount);
-if (deletedAccount && !deletedAccount.error) return Astro.redirect("/");
+const locked = Astro.getActionResult(actions.lock);
+if (locked && !locked.error) return Astro.redirect("/");
 
-const year = await loadYear(Astro.locals.supabase);
+const year = await loadYear();
 ---
 
 <Base title="Menu">
   <div class="mx-auto grid max-w-md gap-6 px-6 py-12">
     <h1 class="text-xl font-bold">Menu</h1>
     {
-      (deletedYear?.error || deletedAccount?.error) && (
+      deletedYear?.error && (
         <p role="alert" class="text-danger">
           Nothing was deleted. Try again in a moment.
         </p>
       )
     }
-    <div class="grid gap-3">
-      <p class="break-words">Signed in as {Astro.locals.user?.email}</p>
-      <form method="POST" action="/auth/sign-out">
-        <button class="button-main button-quiet">Sign out</button>
-      </form>
-    </div>
-
-    <div class="divide-y divide-line border-y border-line">
-      {
-        year && (
-          <details class="py-4">
-            <summary class="cursor-pointer font-bold">Delete this year</summary>
-            <form method="POST" action={actions.deleteYear} class="grid justify-items-start gap-4 pt-4">
-              <p>
-                This removes all {year.draws.length} numbers you've drawn and your savings history.
-                It can't be undone.
-              </p>
-              <input type="hidden" name="yearId" value={year.id} />
-              <button class="button-main button-danger">Delete this year for good</button>
-            </form>
-          </details>
-        )
-      }
-      <details class="py-4">
-        <summary class="cursor-pointer font-bold">Delete my account</summary>
-        <form
-          method="POST"
-          action={actions.deleteAccount}
-          class="grid justify-items-start gap-4 pt-4"
-        >
-          <p>This removes your account and everything in it. It can't be undone.</p>
-          <button class="button-main button-danger">Delete my account for good</button>
-        </form>
-      </details>
-    </div>
-    <p><a href="/privacy"><span class="underline-slide">Privacy</span></a></p>
+    <form method="POST" action={actions.lock} class="grid justify-items-start gap-3">
+      <p>Lock this device to ask for the passphrase again. Your savings stay.</p>
+      <button class="button-main button-quiet">Lock this device</button>
+    </form>
+    {
+      year && (
+        <details class="border-y border-line py-4">
+          <summary class="cursor-pointer font-bold">Delete this year</summary>
+          <form method="POST" action={actions.deleteYear} class="grid justify-items-start gap-4 pt-4">
+            <p>
+              This removes all {year.draws.length} numbers you've drawn and your savings history, for
+              both of you. It can't be undone.
+            </p>
+            <input type="hidden" name="yearId" value={year.id} />
+            <button class="button-main button-danger">Delete this year for good</button>
+          </form>
+        </details>
+      )
+    }
   </div>
 </Base>

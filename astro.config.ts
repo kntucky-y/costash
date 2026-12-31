@@ -10,9 +10,9 @@ export default defineConfig({
   devToolbar: { enabled: false },
   env: {
     schema: {
-      SITE_URL: envField.string({ ...server, url: true }),
+      // Long enough that guessing it is hopeless.
+      PASSPHRASE: envField.string({ ...server, min: 16 }),
       SUPABASE_URL: envField.string({ ...server, url: true }),
-      SUPABASE_PUBLISHABLE_KEY: envField.string(server),
       SUPABASE_SECRET_KEY: envField.string(server),
     },
   },

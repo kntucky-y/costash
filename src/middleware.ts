@@ -1,19 +1,18 @@
+import { PASSPHRASE, SUPABASE_SECRET_KEY } from "astro:env/server";
 import { defineMiddleware } from "astro:middleware";
-import { createUserClient } from "@/lib/supabase/clients";
+import { deviceKey, isSame, KEY_COOKIE } from "@/lib/lock";
 
-const memberPages = new Set(["/start", "/today", "/history", "/menu"]);
+const lockedPages = new Set(["/start", "/today", "/history", "/menu"]);
 
 export const onRequest = defineMiddleware(async (context, next) => {
   if (context.isPrerendered) return next();
 
-  const { locals, request, cookies, url } = context;
-  locals.supabase = createUserClient(request, cookies);
-  const { data } = await locals.supabase.auth.getClaims();
-  locals.user = data ? { id: data.claims.sub, email: data.claims.email ?? "" } : null;
+  const { locals, cookies, url } = context;
+  const key = cookies.get(KEY_COOKIE)?.value ?? "";
+  locals.unlocked = isSame(key, deviceKey(PASSPHRASE, SUPABASE_SECRET_KEY));
 
-  const isMemberPage = memberPages.has(url.pathname.replace(/\/$/, ""));
-  const response = isMemberPage && !locals.user ? context.redirect("/") : await next();
-  // Pages hold private data and can refresh the session cookie, so nothing may store them.
+  const isLockedPage = lockedPages.has(url.pathname.replace(/\/$/, ""));
+  const response = isLockedPage && !locals.unlocked ? context.redirect("/") : await next();
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 });
