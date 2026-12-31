@@ -1,7 +1,15 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
 
-const links = [{ label: "Today", href: "/today" }];
+// Prerendered pages don't know who is visiting, so they show no member links.
+const links =
+  !Astro.isPrerendered && Astro.locals.user
+    ? [
+        { label: "Today", href: "/today" },
+        { label: "History", href: "/history" },
+        { label: "Menu", href: "/menu" },
+      ]
+    : [];
 const here = Astro.url.pathname.replace(/\/$/, "");
 ---
 
@@ -9,7 +17,7 @@ const here = Astro.url.pathname.replace(/\/$/, "");
   class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-bg/80 px-6 backdrop-blur-lg lg:px-12"
 >
   <a href="/" class="py-2 font-bold"><span class="underline-slide">Alkansya</span></a>
-  <nav aria-label="Main" class="flex items-center gap-6">
+  <nav aria-label="Main" class="flex items-center gap-4 max-[374px]:gap-3 max-[374px]:text-sm lg:gap-8">
     {
       links.map(({ label, href }) => (
         <a {href} class="py-2" aria-current={here === href ? "page" : undefined}>
