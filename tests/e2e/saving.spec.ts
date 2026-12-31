@@ -1,5 +1,5 @@
-import { testPassphrase } from "../local-stack";
-import { button, deviceCookie, expect, server, test } from "./helpers";
+import { testPassphrase } from "../database";
+import { button, expect, test } from "./helpers";
 
 test("starts a year with the full total shown first", async ({ page, unlocked: _ }) => {
   await page.goto("/today");
@@ -80,10 +80,10 @@ test("finishes a full coin and offers a new year", async ({ page, yearOnDay }) =
   await expect(page.locator("[data-total]")).toHaveText("₱0");
 });
 
-test("shows both phones the same coin", async ({ page, yearOnDay, browser, baseURL }) => {
+test("shows both phones the same coin", async ({ page, yearOnDay, browser, deviceCookie }) => {
   await yearOnDay(1);
-  const other = await browser.newContext({ baseURL: baseURL ?? "" });
-  await other.addCookies([{ ...deviceCookie, url: baseURL ?? "" }]);
+  const other = await browser.newContext({ baseURL: deviceCookie.url });
+  await other.addCookies([deviceCookie]);
   const theirs = await other.newPage();
   await page.goto("/today");
   await theirs.goto("/today");
@@ -136,24 +136,22 @@ test("opens with the passphrase, stays open, and locks again", async ({ page, ye
   await expect(page).toHaveURL("/");
 });
 
-test("stops guessing after 20 tries", async ({ page }) => {
-  await Promise.all(Array.from({ length: 20 }, () => server.rpc("allow_unlock")));
+test("stops guessing after 20 tries", async ({ page, sql }) => {
+  await sql`select allow_unlock() from generate_series(1, 20)`;
   await page.goto("/");
   await page.getByLabel("Passphrase").fill(testPassphrase);
   await button(page, "Open our coin").click();
   await expect(page.getByRole("alert")).toHaveText(/Too many tries/);
 });
 
-test("keeps out devices without the right key", async ({ page, request, baseURL }) => {
-  await page
-    .context()
-    .addCookies([{ name: deviceCookie.name, value: "made-up", url: baseURL ?? "" }]);
+test("keeps out devices without the right key", async ({ page, request, deviceCookie }) => {
+  await page.context().addCookies([{ ...deviceCookie, value: "made-up" }]);
   for (const path of ["/today", "/history", "/start", "/menu"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/");
   }
   const yearId = "00000000-0000-4000-8000-000000000000";
-  const headers = { Origin: baseURL ?? "" };
+  const headers = { Origin: deviceCookie.url };
   const refused = await Promise.all([
     request.post("/_actions/drawNumber", { headers, data: { yearId, day: 1 } }),
     request.post("/_actions/setSaved", { headers, data: { yearId, day: 1, saved: true } }),

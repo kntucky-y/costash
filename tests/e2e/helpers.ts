@@ -1,13 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
+import type { Sql } from "postgres";
 import { deviceKey, KEY_COOKIE } from "@/lib/lock";
-import {
-  clearEverything,
-  clients,
-  localStack,
-  startYearOnDay,
-  testPassphrase,
-} from "../local-stack";
+import { clearDatabase, connect, databaseUrl, startYearOnDay, testPassphrase } from "../database";
 
 export { expect };
 
@@ -21,49 +16,43 @@ export async function expectAccessible(page: Page, name: string) {
 export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 
 interface Fixtures {
-  /** Empties the shared database before each test. */
-  clean: undefined;
-  /** Makes this browser one that already entered the passphrase. */
+  /** This size's own database, emptied before each test. */
+  sql: Sql;
+  /** The cookie of a device that already entered the passphrase. */
+  deviceCookie: { name: string; value: string; url: string };
+  /** Makes this browser one of those devices. */
   unlocked: undefined;
   /** Starts the year so that today is `day`, with the first `drawn` days drawn and saved. */
   yearOnDay: (day: number, drawn?: number, totalDays?: number) => Promise<string>;
 }
 
-const stack = localStack();
-export const { server } = clients(stack);
-
-export const deviceCookie = {
-  name: KEY_COOKIE,
-  value: deviceKey(testPassphrase, stack.secretKey),
-};
-
 export const test = base.extend<Fixtures>({
-  clean: [
+  sql: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the braces.
-    async ({}, use) => {
-      await clearEverything(server);
-      await use(undefined);
+    async ({}, use, { project }) => {
+      const sql = connect(`test_${project.name}`);
+      await clearDatabase(sql);
+      await use(sql);
+      await sql.end();
     },
     { auto: true },
   ],
-  unlocked: async ({ context, baseURL }, use) => {
-    await context.addCookies([{ ...deviceCookie, url: baseURL ?? "" }]);
+  deviceCookie: async ({ baseURL }, use, { project }) => {
+    const value = deviceKey(testPassphrase, databaseUrl(`test_${project.name}`));
+    await use({ name: KEY_COOKIE, value, url: baseURL ?? "" });
+  },
+  unlocked: async ({ context, deviceCookie }, use) => {
+    await context.addCookies([deviceCookie]);
     await use(undefined);
   },
   // Unlocks too, since a year is no use without it.
-  yearOnDay: async ({ unlocked: _ }, use) => {
+  yearOnDay: async ({ sql, unlocked: _ }, use) => {
     await use(async (day, drawn = 0, totalDays = 365) => {
-      const id = await startYearOnDay(server, day, totalDays);
-      const rows = Array.from({ length: drawn }, (_, index) => ({
-        year_id: id,
-        day: index + 1,
-        number: index + 1,
-        saved_at: new Date().toISOString(),
-      }));
-      if (drawn > 0) {
-        const { error } = await server.from("draws").insert(rows);
-        if (error) throw error;
-      }
+      const id = await startYearOnDay(sql, day, totalDays);
+      await sql`
+        insert into draws (year_id, day, number, saved_at)
+        select ${id}, n, n, now() from generate_series(1, ${drawn}::int) as n
+      `;
       return id;
     });
   },

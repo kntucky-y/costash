@@ -9,7 +9,7 @@ export default defineConfig({
       { resolve, test: { name: "unit", include: ["tests/unit/**/*.test.ts"] } },
       {
         resolve,
-        // Needs the local database: run `npx supabase start` first.
+        // Needs the local database: run `npm run db:start` first.
         test: { name: "db", include: ["tests/db/**/*.test.ts"], testTimeout: 30_000 },
       },
     ],
