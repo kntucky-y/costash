@@ -1,6 +1,6 @@
-# Alkansya
+# Cosav
 
-A saving tracker for two. Draw a number each day, each save that amount, and fill your coin in a year.
+Short for "couples saving", a saving tracker for two. Draw a number each day, each save that amount, and fill your coin in a year.
 Both phones open the same coin and history with one shared passphrase. Astro, Tailwind and
 Postgres on Neon.
 
