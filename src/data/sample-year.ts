@@ -7,6 +7,7 @@ export const sampleYear: Year = {
   timeZone: "Asia/Manila",
   startDate: "2027-01-01",
   totalDays: 365,
+  shares: 2,
   today: 121,
   draws: Array.from({ length: 121 }, (_, index) => ({
     day: index + 1,

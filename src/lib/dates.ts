@@ -28,5 +28,9 @@ export function daysFrom(start: string) {
   return Math.round((next.getTime() - parse(start)) / DAY_MS);
 }
 
+/** The next January 1, or the same date when it is one. Matches `start_year` in the database. */
+export const nextJanuary = (date: string) =>
+  date.endsWith("-01-01") ? date : `${Number(date.slice(0, 4)) + 1}-01-01`;
+
 export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en", { ...options, timeZone: "UTC" }).format(parse(date));

@@ -8,7 +8,7 @@ export async function loadYear(locals: App.Locals) {
   const [year] = await sql<Year[]>`
     select
       id, currency, time_zone as "timeZone", start_date::text as "startDate",
-      total_days as "totalDays", day_at(start_date, time_zone, now()) as today,
+      total_days as "totalDays", shares, day_at(start_date, time_zone, now()) as today,
       coalesce(
         (
           select json_agg(

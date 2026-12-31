@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleYear } from "@/data/sample-year";
 import { connect } from "@/lib/connector";
-import { dateIn, dateOfDay, daysFrom } from "@/lib/dates";
+import { dateIn, dateOfDay, daysFrom, nextJanuary } from "@/lib/dates";
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import { describeYear, groupByMonth, type Year } from "@/lib/year";
 
@@ -11,6 +11,7 @@ const year = (today: number, saved: boolean[], totalDays = 365): Year => ({
   timeZone: "Asia/Manila",
   startDate: "2027-01-30",
   totalDays,
+  shares: 2,
   today,
   draws: saved.map((isSaved, index) => ({
     day: index + 1,
@@ -70,6 +71,21 @@ describe("describeYear", () => {
       { date: "Jan 31", amount: "₱22" },
       { date: "Jan 30", amount: "₱20" },
     ]);
+  });
+
+  it("counts each number once when saving together", () => {
+    const together = { ...year(3, [true, false]), shares: 1 as const };
+    const view = describeYear(together);
+    expect(view).toMatchObject({ saved: 10, goal: "₱66,795" });
+    expect(view.note).toBe("Save this amount once, together.");
+    expect(groupByMonth(together)[0]?.entries[0]).toMatchObject({ amount: "₱11", each: null });
+  });
+
+  it.each([0, -40])("waits for a year that hasn't started (day %i)", (today) => {
+    const view = describeYear(year(today, []));
+    expect(view).toMatchObject({ shown: null, nextDay: null, finished: false, leftOver: "" });
+    expect(view.heading).toBe("Your year starts January 30, 2027");
+    expect(view.note).toBe("Come back then to draw your first number.");
   });
 
   it("totals a normal and a leap year", () => {
@@ -136,6 +152,12 @@ describe("dates", () => {
     ["2028-03-01", 365],
   ])("starts on %s and lasts %i days", (start, days) => {
     expect(daysFrom(start)).toBe(days);
+  });
+
+  it("finds the next January 1", () => {
+    expect(nextJanuary("2026-12-31")).toBe("2027-01-01");
+    expect(nextJanuary("2027-01-01")).toBe("2027-01-01");
+    expect(nextJanuary("2027-01-02")).toBe("2028-01-01");
   });
 
   it("finds the date of a day", () => {

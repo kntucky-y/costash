@@ -14,21 +14,22 @@ export interface Year {
   timeZone: string;
   startDate: string;
   totalDays: number;
-  /** Today's day in the year, starting at 1. It keeps counting after the year ends. */
+  /** How many times each number is saved: once together, or twice when you each save it. */
+  shares: 1 | 2;
+  /** Today's day in the year, starting at 1. Below 1 before the year starts, and it keeps counting
+   * after the year ends. */
   today: number;
   /** One per day from day 1, in order. */
   draws: Draw[];
 }
 
-/** Everyone puts in the drawn amount, so each number counts this many times. */
-export const PEOPLE = 2;
-
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export const fullTotal = (totalDays: number) => (PEOPLE * totalDays * (totalDays + 1)) / 2;
+export const fullTotal = (totalDays: number, shares: number) =>
+  (shares * totalDays * (totalDays + 1)) / 2;
 
-const sumSaved = (draws: Draw[]) =>
-  draws.reduce((sum, draw) => sum + (draw.savedAt ? draw.number * PEOPLE : 0), 0);
+const sumSaved = (draws: Draw[], shares: number) =>
+  draws.reduce((sum, draw) => sum + (draw.savedAt ? draw.number * shares : 0), 0);
 
 export const isFinished = ({ draws, totalDays }: Year) =>
   draws.length === totalDays && draws.every((draw) => draw.savedAt);
@@ -38,30 +39,38 @@ export const isFinished = ({ draws, totalDays }: Year) =>
  * gives way to the next draw on a later visit.
  */
 export function describeYear(year: Year, keepLast = false) {
-  const { currency, totalDays, today, draws, startDate } = year;
+  const { currency, totalDays, today, draws, startDate, shares } = year;
+  const together = shares === 1;
   const waiting = Math.max(0, Math.min(today, totalDays) - draws.length);
   const last = draws.at(-1);
   const shown = last && (!last.savedAt || waiting === 0 || keepLast) ? last : null;
   const nextDay = draws.length + 1;
   const unsaved = draws.filter((draw) => !draw.savedAt).length;
 
-  let note = "Draw a number, then each save that amount.";
-  if (shown && !shown.savedAt)
-    note = `Each of you saves this. Together that's ${formatMoney(shown.number * PEOPLE, currency)}.`;
+  let note = `Draw a number, then ${together ? "save that amount together" : "each save that amount"}.`;
+  if (today < 1) note = "Come back then to draw your first number.";
+  else if (shown && !shown.savedAt)
+    note = together
+      ? "Save this amount once, together."
+      : `Each of you saves this. Together that's ${formatMoney(shown.number * shares, currency)}.`;
   else if (shown && waiting > 0) note = "Saved. Another draw is waiting.";
   else if (shown && nextDay <= totalDays) note = `Saved. Come back tomorrow for day ${nextDay}.`;
   else if (shown && unsaved > 0) note = "Saved. Every number is drawn. The rest are in History.";
-  else if (shown) note = "Your coin is full. You both saved every number.";
+  else if (shown)
+    note = `Your coin is full. You ${together ? "saved every number together" : "both saved every number"}.`;
 
   return {
     shown,
     nextDay: waiting > 0 ? nextDay : null,
     finished: isFinished(year),
-    heading: `Day ${shown?.day ?? nextDay} of ${totalDays}`,
+    heading:
+      today < 1
+        ? `Your year starts ${formatDate(startDate, { month: "long", day: "numeric", year: "numeric" })}`
+        : `Day ${shown?.day ?? nextDay} of ${totalDays}`,
     note,
     drawLabel: nextDay === today ? "Draw today's number" : `Draw for day ${nextDay}`,
-    saved: sumSaved(draws),
-    goal: formatMoney(fullTotal(totalDays), currency),
+    saved: sumSaved(draws, shares),
+    goal: formatMoney(fullTotal(totalDays, shares), currency),
     leftOver: [
       waiting > 0 && `${plural(waiting, "draw")} waiting`,
       unsaved > 0 && `${plural(unsaved, "number")} not saved yet`,
@@ -74,13 +83,14 @@ export function describeYear(year: Year, keepLast = false) {
       .reverse()
       .map((draw) => ({
         date: formatDate(dateOfDay(startDate, draw.day), { month: "short", day: "numeric" }),
-        amount: formatMoney(draw.number * PEOPLE, currency),
+        amount: formatMoney(draw.number * shares, currency),
       })),
   };
 }
 
 /** Every draw, newest first, grouped by month with what was saved in each. */
-export function groupByMonth({ draws, startDate, timeZone, currency }: Year, onlyUnsaved = false) {
+export function groupByMonth(year: Year, onlyUnsaved = false) {
+  const { draws, startDate, timeZone, currency, shares } = year;
   const months = new Map<string, Draw[]>();
   for (const draw of draws.toReversed()) {
     if (onlyUnsaved && draw.savedAt) continue;
@@ -89,7 +99,7 @@ export function groupByMonth({ draws, startDate, timeZone, currency }: Year, onl
   }
   return [...months].map(([month, entries]) => ({
     name: formatDate(`${month}-01`, { month: "long", year: "numeric" }),
-    saved: formatMoney(sumSaved(entries), currency),
+    saved: formatMoney(sumSaved(entries, shares), currency),
     entries: entries.map((draw) => ({
       day: draw.day,
       date: formatDate(dateOfDay(startDate, draw.day), {
@@ -97,8 +107,8 @@ export function groupByMonth({ draws, startDate, timeZone, currency }: Year, onl
         month: "short",
         day: "numeric",
       }),
-      amount: formatMoney(draw.number * PEOPLE, currency),
-      each: formatMoney(draw.number, currency),
+      amount: formatMoney(draw.number * shares, currency),
+      each: shares === 2 ? formatMoney(draw.number, currency) : null,
       savedOn:
         draw.savedAt &&
         formatDate(dateIn(timeZone, new Date(draw.savedAt)), { month: "short", day: "numeric" }),

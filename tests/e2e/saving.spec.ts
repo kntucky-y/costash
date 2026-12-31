@@ -11,6 +11,28 @@ test("starts a year with the full total shown first", async ({ page, unlocked: _
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Day 1 of 36[56]$/);
 });
 
+test("starts on January 1, saving each number once", async ({ page, unlocked: _ }) => {
+  await page.goto("/start");
+  const goal = page.locator("[data-goal]");
+  await expect(goal).toHaveText(/13[34],\d{3}$/);
+  await page.getByLabel("One for both").check();
+  await expect(goal).toHaveText(/6[67],\d{3}$/);
+  await page.getByLabel("January 1").check();
+  await expect(page.locator("[data-dates]")).toHaveText(/from January 1, \d{4} to December 31/);
+  await button(page, "Start our year").click();
+  await expect(page.getByText(/saved of .6[67],\d{3}/)).toBeVisible();
+  // It's already day 1 when this runs on January 1.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(/^(Your year starts January 1, \d{4}|Day 1 of 36[56])$/);
+});
+
+test("won't draw before the year starts", async ({ page, yearOnDay }) => {
+  await yearOnDay(0);
+  await page.goto("/today");
+  await expect(page.getByText("Come back then to draw your first number.")).toBeVisible();
+  await expect(page.locator("[data-draw]")).toBeHidden();
+});
+
 test("draws, keeps the number after a refresh, saves and undoes", async ({ page, yearOnDay }) => {
   await yearOnDay(5, 3);
   await page.goto("/today");
@@ -168,7 +190,7 @@ test("keeps out devices without the right key", async ({ page, request, deviceCo
     request.post("/_actions/deleteYear", { headers, multipart: { yearId } }),
     request.post("/_actions/startYear", {
       headers,
-      multipart: { currency: "PHP", timeZone: "UTC" },
+      multipart: { currency: "PHP", timeZone: "UTC", start: "today", shares: "2" },
     }),
   ]);
   expect(refused.map((response) => response.status())).toEqual([401, 401, 401, 401]);

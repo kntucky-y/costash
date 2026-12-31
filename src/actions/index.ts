@@ -57,10 +57,17 @@ export const server = {
 
   startYear: defineAction({
     accept: "form",
-    input: z.object({ currency: z.enum(CURRENCIES), timeZone: z.string().min(1).max(64) }),
-    handler: async ({ currency, timeZone }, { locals }) => {
+    input: z.object({
+      currency: z.enum(CURRENCIES),
+      timeZone: z.string().min(1).max(64),
+      start: z.enum(["today", "january"]),
+      shares: z.number().int().min(1).max(2),
+    }),
+    handler: async ({ currency, timeZone, start, shares }, { locals }) => {
       requireUnlocked(locals);
-      await ask(sql`select start_year(${currency}, ${timeZone})`);
+      await ask(
+        sql`select start_year(${currency}, ${timeZone}, ${shares}, ${start === "january"})`,
+      );
     },
   }),
 

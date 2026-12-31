@@ -11,6 +11,24 @@ if (year && !isFinished(year)) return Astro.redirect("/today");
 
 const names = new Intl.DisplayNames("en", { type: "currency" });
 const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
+const choices = [
+  {
+    name: "start",
+    legend: "When is day 1?",
+    options: [
+      { value: "today", label: "Today", detail: "" },
+      { value: "january", label: "January 1", detail: "" },
+    ],
+  },
+  {
+    name: "shares",
+    legend: "How do you save each number?",
+    options: [
+      { value: "2", label: "One each", detail: "Draw 100, save 200 in total" },
+      { value: "1", label: "One for both", detail: "Draw 100, save 100 in total" },
+    ],
+  },
+];
 ---
 
 <Base title="Start your year">
@@ -24,7 +42,7 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
     {
       result?.error && (
         <p role="alert" class="text-danger">
-          Your year didn't start. Check both choices and try again.
+          Your year didn't start. Check your choices and try again.
         </p>
       )
     }
@@ -41,13 +59,38 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
       </select>
       <span class="text-sm text-muted">Your next draw opens at midnight here.</span>
     </label>
+    {
+      choices.map(({ name, legend, options }) => (
+        <fieldset>
+          <legend class="mb-2 font-bold">{legend}</legend>
+          <div class="grid grid-cols-2 gap-3">
+            {options.map(({ value, label, detail }, index) => (
+              <label class="grid cursor-pointer content-start rounded-control border border-muted bg-surface p-3 transition-colors has-checked:border-text has-checked:bg-blue has-checked:text-on-pastel has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+                <span class="flex items-center gap-2 font-bold">
+                  <input
+                    type="radio"
+                    {name}
+                    {value}
+                    checked={index === 0}
+                    class="size-4 shrink-0 accent-on-pastel outline-none"
+                  />
+                  {label}
+                </span>
+                <span data-detail={value} class="text-sm">
+                  {detail}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
     <div class="grid gap-2 rounded-card border border-line bg-surface p-6">
-      <p>If you both save every number, you'll have</p>
+      <p>If you save every number, you'll have</p>
       <p data-goal class="text-5xl leading-none font-extrabold tracking-tight tabular-nums"></p>
       <p data-dates class="text-sm text-muted"></p>
       <p class="text-sm text-muted">
-        You each put in the drawn number, so some days are 1 each and some are over 300 each. You
-        can't change the currency later.
+        Some days are only 1 and some are over 300. You can't change these choices later.
       </p>
     </div>
     <button class="button-main">Start our year</button>
@@ -55,7 +98,7 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
 </Base>
 
 <script>
-  import { dateIn, dateOfDay, daysFrom, formatDate } from "@/lib/dates";
+  import { dateIn, dateOfDay, daysFrom, formatDate, nextJanuary } from "@/lib/dates";
   import { CURRENCIES, formatMoney } from "@/lib/money";
   import { fullTotal } from "@/lib/year";
 
@@ -74,12 +117,19 @@ const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
     timeZone.value = here;
 
     const update = () => {
-      const start = dateIn(timeZone.value);
+      const today = dateIn(timeZone.value);
+      const january = nextJanuary(today);
+      const choice = new FormData(form);
+      const start = choice.get("start") === "january" ? january : today;
       const days = daysFrom(start);
       const long = { month: "long", day: "numeric", year: "numeric" } as const;
       const code = CURRENCIES.find((option) => option === currency.value) ?? "PHP";
-      goal.textContent = formatMoney(fullTotal(days), code);
-      dates.textContent = `${days} days, from today to ${formatDate(dateOfDay(start, days), long)}.`;
+      goal.textContent = formatMoney(fullTotal(days, Number(choice.get("shares"))), code);
+      dates.textContent = `${days} days, from ${formatDate(start, long)} to ${formatDate(dateOfDay(start, days), long)}.`;
+      for (const [value, date] of Object.entries({ today, january })) {
+        const detail = form.querySelector(`[data-detail=${value}]`);
+        if (detail) detail.textContent = formatDate(date, { ...long, month: "short" });
+      }
     };
     update();
     form.addEventListener("change", update);
