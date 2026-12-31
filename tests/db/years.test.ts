@@ -49,6 +49,24 @@ describe("starting a year", () => {
     ).toEqual([{ currency: "PHP", today: 1 }]);
   });
 
+  it("can wait for January 1 and save each number once", async () => {
+    await sql`select start_year('PHP', 'Asia/Manila', 1, true)`;
+    const [year] = await sql`
+      select
+        id, shares, to_char(start_date, 'MM-DD') as starts, total_days = days_from(start_date) as fits,
+        start_date - (now() at time zone time_zone)::date as wait
+      from years
+    `;
+    expect(year).toMatchObject({ shares: 1, starts: "01-01", fits: true });
+    expect(year?.wait).toBeGreaterThanOrEqual(0);
+    expect(year?.wait).toBeLessThan(366);
+    if (year?.wait > 0) await expect(draw(year?.id, 1)).rejects.toThrow("too_early");
+  });
+
+  it("refuses other shares", async () => {
+    await expect(sql`select start_year('PHP', 'UTC', 3)`).rejects.toMatchObject({ code: "23514" });
+  });
+
   it("refuses an unknown currency or time zone", async () => {
     await expect(start("XYZ")).rejects.toMatchObject({ code: "23514" });
     await expect(start("PHP", "Mars/Base")).rejects.toThrow("unknown_time_zone");

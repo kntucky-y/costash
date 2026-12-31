@@ -7,7 +7,9 @@ create table years (
   time_zone text not null,
   start_date date not null,
   total_days smallint not null check (total_days in (365, 366)),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- How many times each number is saved: 1 for one amount together, 2 when each person saves it.
+  shares smallint not null default 2 check (shares in (1, 2))
 );
 
 -- One small row per drawn day. A number counts as saved once saved_at is set.
@@ -35,7 +37,12 @@ create function days_from(p_start date) returns integer
 language sql immutable
 as $$ select (p_start + interval '1 year')::date - p_start; $$;
 
-create function start_year(p_currency text, p_time_zone text) returns uuid
+create function start_year(
+  p_currency text,
+  p_time_zone text,
+  p_shares integer default 2,
+  p_on_january_1 boolean default false
+) returns uuid
 language plpgsql
 as $$
 declare
@@ -57,8 +64,12 @@ begin
   end if;
 
   v_start := (now() at time zone p_time_zone)::date;
-  insert into years (currency, time_zone, start_date, total_days)
-  values (p_currency, p_time_zone, v_start, days_from(v_start))
+  -- The next January 1, or today when it is January 1.
+  if p_on_january_1 then
+    v_start := (date_trunc('year', v_start - 1) + interval '1 year')::date;
+  end if;
+  insert into years (currency, time_zone, start_date, total_days, shares)
+  values (p_currency, p_time_zone, v_start, days_from(v_start), p_shares)
   returning id into v_id;
   return v_id;
 end;
