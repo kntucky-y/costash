@@ -1,0 +1,40 @@
+---
+import "@/styles/global.css";
+import { Font } from "astro:assets";
+import Header from "@/components/Header.astro";
+import { themeColors } from "@/data/theme-colors";
+
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title ? `${title} · Alkansya` : "Alkansya"}</title>
+    <meta
+      name="description"
+      content="Draw a number each day, save that amount, and fill your coin in a year."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content={themeColors.light} />
+    <Font cssVariable="--font-bricolage" preload />
+    <!-- A plain file rather than inline code, so the security policy can stay strict. -->
+    <script is:inline src="/theme.js" data-light={themeColors.light} data-dark={themeColors.dark}
+    ></script>
+  </head>
+  <body>
+    <a href="#main" class="button-main fixed top-2 left-4 z-30 -translate-y-20 focus:translate-y-0">
+      Skip to content
+    </a>
+    <Header />
+    <main id="main" tabindex="-1" class="overflow-x-clip outline-none">
+      <slot />
+    </main>
+  </body>
+</html>

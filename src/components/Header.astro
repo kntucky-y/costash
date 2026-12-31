@@ -1,0 +1,22 @@
+---
+import ThemeToggle from "./ThemeToggle.astro";
+
+const links = [{ label: "Today", href: "/today" }];
+const here = Astro.url.pathname.replace(/\/$/, "");
+---
+
+<header
+  class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-bg/80 px-6 backdrop-blur-lg lg:px-12"
+>
+  <a href="/" class="py-2 font-bold"><span class="underline-slide">Alkansya</span></a>
+  <nav aria-label="Main" class="flex items-center gap-6">
+    {
+      links.map(({ label, href }) => (
+        <a {href} class="py-2" aria-current={here === href ? "page" : undefined}>
+          <span class="underline-slide">{label}</span>
+        </a>
+      ))
+    }
+    <ThemeToggle />
+  </nav>
+</header>
