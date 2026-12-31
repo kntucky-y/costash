@@ -146,9 +146,19 @@ test("stops guessing after 20 tries", async ({ page, sql }) => {
 
 test("keeps out devices without the right key", async ({ page, request, deviceCookie }) => {
   await page.context().addCookies([{ ...deviceCookie, value: "made-up" }]);
-  for (const path of ["/today", "/history", "/start", "/menu"]) {
-    await page.goto(path);
-    await expect(page).toHaveURL("/");
+  for (const name of ["today", "history", "start", "menu"]) {
+    // One page can answer to several addresses.
+    for (const path of [
+      name,
+      `${name}/`,
+      `${name}.html`,
+      `${name}/index.html`,
+      `%${name.charCodeAt(0).toString(16)}${name.slice(1)}`,
+    ]) {
+      const response = await page.request.get(`/${path}`, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(302);
+      expect(response.headers().location, path).toBe("/");
+    }
   }
   const yearId = "00000000-0000-4000-8000-000000000000";
   const headers = { Origin: deviceCookie.url };
