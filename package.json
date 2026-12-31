@@ -36,5 +36,6 @@
   },
   "overrides": {
     "playwright-core": "1.66.0"
-  }
+  },
+  "license": "MIT"
 }
