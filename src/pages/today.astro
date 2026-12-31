@@ -1,9 +1,12 @@
 ---
 import DrawPanel from "@/components/DrawPanel.astro";
-import { sampleYear } from "@/data/sample-year";
 import Base from "@/layouts/Base.astro";
+import { loadYear } from "@/lib/load-year";
+
+const year = await loadYear(Astro.locals.supabase);
+if (!year) return Astro.redirect("/start");
 ---
 
 <Base title="Today">
-  <DrawPanel year={sampleYear} />
+  <DrawPanel year={year} />
 </Base>

@@ -10,7 +10,7 @@ interface Props {
 
 const { totalDays, draws, label } = Astro.props;
 const { radius, dots } = layCoin(totalDays);
-const states = new Map(draws.map((draw) => [draw.number, draw.saved ? "saved" : "drawn"]));
+const states = new Map(draws.map((draw) => [draw.number, draw.savedAt ? "saved" : "drawn"]));
 ---
 
 <svg viewBox={`0 0 ${COIN_SIZE} ${COIN_SIZE}`} role="img" aria-label={label} data-coin>
