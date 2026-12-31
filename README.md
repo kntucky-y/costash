@@ -1,6 +1,7 @@
 # Alkansya
 
-Draw a number each day, save that amount, and fill your coin in a year. Astro, Tailwind and Supabase.
+A saving tracker for two. Draw a number each day, each save that amount, and fill your coin in a year.
+Both phones open the same coin and history with one shared passphrase. Astro, Tailwind and Supabase.
 
 ## Run it on your computer
 
@@ -13,18 +14,16 @@ npm run env:local
 npm run dev
 ```
 
-Google sign-in needs a real Supabase project, set up below.
+The local passphrase is `only-for-local-testing`.
 
 ## Put it online
 
 1. **Supabase:** create a project in the Singapore region, close to the `sin1` region in `vercel.json`.
 2. **Database:** run `npx supabase login`, `npx supabase link`, then `npx supabase db push`.
-3. **Google Cloud:** set up the consent screen, publish it, and create an OAuth client of type "Web
-   application". Its redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
-4. **Supabase > Authentication:** turn on Google with that client's ID and secret, and turn Email off.
-   Set the site URL to the live address, and add `<live address>/auth/callback` to the redirect URLs.
-5. **Vercel:** import the repository and add the four variables from `.env.example`. The build needs
-   them too.
+3. **Vercel:** import the repository and add the three variables from `.env.example`. The build needs
+   them too. Pick a passphrase of at least 16 characters that you don't use anywhere else.
+
+Changing the passphrase locks every device until the new one is entered.
 
 ## Checks
 
@@ -35,3 +34,5 @@ npm test
 npm run test:db   # needs `npx supabase start`
 npm run test:e2e  # needs `npx supabase start`
 ```
+
+The last two empty the local database, so run them one at a time.
