@@ -1,19 +1,72 @@
-# costash
+<div align="center">
 
-Short for "couple's stash": a saving tracker for two. Draw a number each day, each save that amount,
-and fill your coin in a year.
+<img src=".github/readme/banner.webp" width="100%" alt="costash: draw a number each day, save it together, and fill your coin" />
 
-- Every number from 1 to 365 comes up once, or to 366 when the year has a February 29.
-- Save each number once, together, or once each. A 365-day year adds up to 66,795 or 133,590 in your
-  currency.
-- Start the day you set it up, or on January 1.
-- Missed days wait for you. Catch up whenever you like.
-- Both phones share one coin and history, opened with one passphrase.
+<br />
 
-costash only keeps track. It never holds or moves money.
+<img alt="Astro 7" src="https://img.shields.io/badge/Astro-7-ff5d01?style=flat-square&labelColor=17303a&logo=astro&logoColor=white" />
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&labelColor=17303a&logo=typescript&logoColor=white" />
+<img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?style=flat-square&labelColor=17303a&logo=tailwindcss&logoColor=white" />
+<img alt="Neon Postgres" src="https://img.shields.io/badge/Neon-Postgres-a8d9ba?style=flat-square&labelColor=17303a&logo=postgresql&logoColor=white" />
+<img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b7d9ee?style=flat-square&labelColor=17303a" />
 
-There's no public costash to sign up for. Each couple runs their own copy, so your savings stay in your
-own database. Built with Astro, Tailwind and Postgres.
+</div>
+
+<br />
+
+**costash**, short for "couple's stash", is a saving tracker for two. Draw a number each day, put that
+amount away, and watch your coin fill up over a year. Both phones share one coin and one history,
+opened with one passphrase.
+
+It only keeps track, and **never holds or moves money**. There's no public costash to sign up for: each
+couple [runs their own copy](#run-your-own-copy), so your savings stay in your own database.
+
+## Screenshots
+
+<img src=".github/readme/screens.webp" width="100%" alt="Opening the coin with a passphrase, setting up the year, the number drawn today, and the savings history" />
+
+<p align="center">
+  <img src=".github/readme/today.webp" width="50%" alt="The Today page in the light theme, with a line from the drawn number to its dot in the coin" /><!--
+  --><img src=".github/readme/full-coin.webp" width="50%" alt="The Today page in the dark theme on day 365, with every dot in the coin filled" />
+</p>
+
+<p align="center"><sub>All the savings shown are made up.</sub></p>
+
+## Features
+
+| Saving                                                                              | Looking back                                                    | All around                                                   |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| Every number from 1 to 365 comes up once, or to 366 when the year has a February 29 | A coin with one dot for each number, which fills in as you save | One coin and history on both phones, with no accounts        |
+| Save each number once together, or once each                                        | Every number by month, with what's not saved yet                | Light and dark themes that follow your device, with a toggle |
+| Start the day you set it up, or on January 1                                        | Mark an older number as saved, or undo it                       | Eight currencies, always at face value                       |
+| Missed days wait, so you can catch up any time                                      | Your total so far, next to the full goal                        | Still versions of every animation for reduced motion         |
+
+A 365-day year adds up to 66,795 in your currency, or 133,590 if you each save every number.
+
+**How the draw works.** The database picks a random number from the ones you haven't drawn, then stores
+it before you see it. Refreshing, or tapping on both phones at once, gives the same number. The next draw
+opens at midnight in your time zone.
+
+**How your savings stay private.**
+
+- Every page except the first one is locked until a device enters the passphrase.
+- Devices keep a scrambled key in a secure cookie, never the passphrase itself.
+- Each visitor gets 20 passphrase tries an hour, counted without storing their address.
+- `vercel.json` asks search engines not to list the site.
+
+> [!NOTE]
+> Anyone with the passphrase can see and change your savings, so share it only with each other.
+
+## Tech stack
+
+| Layer   | Tools                                                       |
+| ------- | ----------------------------------------------------------- |
+| App     | Astro 7 (server-rendered, Astro Actions), strict TypeScript |
+| UI      | Tailwind CSS 4, SVG, Bricolage Grotesque                    |
+| Data    | Postgres on Neon, with the draw rules in database functions |
+| Access  | One shared passphrase                                       |
+| Tests   | Vitest, Playwright, axe                                     |
+| Hosting | Vercel                                                      |
 
 ## Run your own copy
 
@@ -49,44 +102,67 @@ terms. Vercel's is for personal, non-commercial use.
    screens. One of you then starts the year. Check the choices first, because they can't be changed
    later.
 
-The passphrase is what protects your savings. A private address only makes the site harder to find,
-and `vercel.json` asks search engines not to list it.
+> [!WARNING]
+> The passphrase is what protects your savings. A private address only makes the site harder to find.
+> Never use the passphrase from `.env.example`, because everyone can read it.
 
-Never use the passphrase from `.env.example`, because everyone can read it. Changing the passphrase
-or the database password locks every device until you enter the passphrase again.
+Changing the passphrase or the database password locks every device until you enter the passphrase
+again. A full year takes about 71 KB of storage.
 
-A full year takes about 71 KB of storage.
+<details>
+<summary><b>Updating your copy</b></summary>
 
-## Update your copy
+<br />
 
 When you sync your fork, look for new files in [`database/updates`](database/updates). Run each new
 one once in Neon's SQL editor, in order, **before** you sync. A database made from the latest
 `schema.sql` already has them.
 
-## Run it on your computer
+</details>
 
-Needs Node 22.23.4 or newer and Docker.
+## Getting started
+
+To run it on your computer, you need **Node.js 22.23.4** or newer and **Docker**.
 
 ```bash
 npm install
 cp .env.example .env.local
-npm run db:start
-npm run dev
+npm run db:start     # local database on :5433
+npm run dev          # http://localhost:4321
 ```
 
 The local passphrase is `only-for-local-testing`.
 
-## Checks
+<details>
+<summary><b>Scripts</b></summary>
 
-```bash
-npm run lint
-npm run typecheck
-npm test
-npm run test:db   # needs `npm run db:start`
-npm run test:e2e  # also needs `npx playwright install chromium` once
-```
+<br />
+
+| Command             | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `npm run dev`       | Development server                                                                |
+| `npm run build`     | Production build                                                                  |
+| `npm run lint`      | Biome                                                                             |
+| `npm run typecheck` | `astro check`                                                                     |
+| `npm test`          | The coin's layout, the year's rules and the lock                                  |
+| `npm run test:db`   | Drawing, saving and passphrase limits. Needs the local database                   |
+| `npm run test:e2e`  | A saving year in real browsers. Also needs `npx playwright install chromium` once |
 
 Tests make their own `test_` databases and never touch your local data.
+
+</details>
+
+## Project structure
+
+```text
+src/pages/          passphrase, setup, Today, History and Menu
+src/actions/        everything a form or button can ask the server to do
+src/components/     the coin, the draw panel and the header
+src/lib/            the year's rules, coin layout, dates, money and the lock
+src/middleware.ts   keeps every page locked by default
+database/           tables and functions, plus updates for older copies
+tests/              unit, database and browser tests
+```
 
 ## Contributing
 
@@ -96,3 +172,7 @@ copy however you like.
 ## License
 
 [MIT](LICENSE)
+
+<br />
+
+<p align="center"><sub>Built by <a href="https://github.com/kntucky-y">@kntucky-y</a></sub></p>
