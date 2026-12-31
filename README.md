@@ -39,8 +39,9 @@ terms. Vercel's is for personal, non-commercial use.
 7. **Pick a private address:** Vercel names your site after the project, which makes it easy to guess.
    In Vercel, open Settings > Domains, add another address ending in `.vercel.app` that only you two
    would know, check that it loads, then remove the first one.
-8. **Keep it out of GitHub:** if your fork's page shows a link to your site, open the gear next to
-   About and clear the website field. Forks of a public repository are public, so never commit your
+8. **Keep it out of GitHub:** Vercel can add your site's link to your fork's page. Open the gear next
+   to About and put your fork's own link in the website field. Don't leave it empty, because Vercel
+   fills it in again when it deploys. Forks of a public repository are public, so never commit your
    address, passphrase or connection string.
 9. **Start saving:** open the site on both phones, enter the passphrase and add it to your home
    screens. One of you then starts the year. That day becomes day 1, and the currency can't be
