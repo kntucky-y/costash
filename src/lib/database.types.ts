@@ -36,6 +36,22 @@ export type Database = {
           },
         ];
       };
+      unlock_attempts: {
+        Row: {
+          id: number;
+          tried_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          tried_at?: string;
+        };
+        Update: {
+          id?: never;
+          tried_at?: string;
+        };
+        Relationships: [];
+      };
       years: {
         Row: {
           created_at: string;
@@ -44,7 +60,6 @@ export type Database = {
           start_date: string;
           time_zone: string;
           total_days: number;
-          user_id: string;
           today: number | null;
         };
         ComputedFields: "today";
@@ -55,7 +70,6 @@ export type Database = {
           start_date: string;
           time_zone: string;
           total_days: number;
-          user_id: string;
         };
         Update: {
           created_at?: string;
@@ -64,7 +78,6 @@ export type Database = {
           start_date?: string;
           time_zone?: string;
           total_days?: number;
-          user_id?: string;
         };
         Relationships: [];
       };
@@ -73,6 +86,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      allow_unlock: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_number: { Args: { p_day: number; p_year_id: string }; Returns: number };
       set_saved: {
         Args: { p_day: number; p_saved: boolean; p_year_id: string };
