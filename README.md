@@ -4,7 +4,9 @@ Short for "couple's stash": a saving tracker for two. Draw a number each day, ea
 and fill your coin in a year.
 
 - Every number from 1 to 365 comes up once, or to 366 when the year has a February 29.
-- You both save the number drawn, so a 365-day year adds up to 133,590 in your currency.
+- Save each number once, together, or once each. A 365-day year adds up to 66,795 or 133,590 in your
+  currency.
+- Start the day you set it up, or on January 1.
 - Missed days wait for you. Catch up whenever you like.
 - Both phones share one coin and history, opened with one passphrase.
 
@@ -44,8 +46,8 @@ terms. Vercel's is for personal, non-commercial use.
    fills it in again when it deploys. Forks of a public repository are public, so never commit your
    address, passphrase or connection string.
 9. **Start saving:** open the site on both phones, enter the passphrase and add it to your home
-   screens. One of you then starts the year. That day becomes day 1, and the currency can't be
-   changed later.
+   screens. One of you then starts the year. Check the choices first, because they can't be changed
+   later.
 
 The passphrase is what protects your savings. A private address only makes the site harder to find,
 and `vercel.json` asks search engines not to list it.
@@ -54,6 +56,12 @@ Never use the passphrase from `.env.example`, because everyone can read it. Chan
 or the database password locks every device until you enter the passphrase again.
 
 A full year takes about 71 KB of storage.
+
+## Update your copy
+
+When you sync your fork, look for new files in [`database/updates`](database/updates). Run each new
+one once in Neon's SQL editor, in order, **before** you sync. A database made from the latest
+`schema.sql` already has them.
 
 ## Run it on your computer
 
