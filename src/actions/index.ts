@@ -3,7 +3,7 @@ import { DATABASE_URL, PASSPHRASE } from "astro:env/server";
 import { z } from "astro/zod";
 import postgres from "postgres";
 import { sql } from "@/lib/database";
-import { deviceKey, isSame, KEY_COOKIE } from "@/lib/lock";
+import { clientKey, deviceKey, isSame, KEY_COOKIE } from "@/lib/lock";
 import { CURRENCIES } from "@/lib/money";
 
 function requireUnlocked(locals: App.Locals) {
@@ -33,8 +33,11 @@ export const server = {
   unlock: defineAction({
     accept: "form",
     input: z.object({ passphrase: z.string().max(200) }),
-    handler: async ({ passphrase }, { cookies }) => {
-      const [attempt] = await ask(sql<[{ allowed: boolean }]>`select allow_unlock() as allowed`);
+    handler: async ({ passphrase }, { cookies, clientAddress }) => {
+      const client = clientKey(clientAddress, DATABASE_URL);
+      const [attempt] = await ask(
+        sql<[{ allowed: boolean }]>`select allow_unlock(${client}) as allowed`,
+      );
       if (!attempt.allowed) throw new ActionError({ code: "TOO_MANY_REQUESTS" });
       // Phone keyboards like to add a space at the end.
       if (!isSame(passphrase.trim(), PASSPHRASE)) throw new ActionError({ code: "FORBIDDEN" });

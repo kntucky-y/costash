@@ -158,9 +158,18 @@ test("opens with the passphrase, stays open, and locks again", async ({ page, ye
   await expect(page).toHaveURL("/");
 });
 
-test("stops guessing after 20 tries", async ({ page, sql }) => {
-  await sql`select allow_unlock() from generate_series(1, 20)`;
+test("stops one visitor's guessing without blocking others", async ({ page, sql }) => {
+  await sql`insert into unlock_attempts (client) select 'stranger' from generate_series(1, 20)`;
   await page.goto("/");
+  await page.getByLabel("Passphrase").fill("a wrong guess");
+  await button(page, "Open our coin").click();
+  await expect(page.getByRole("alert")).toHaveText(/not the passphrase/);
+
+  // 19 more tries from this visitor.
+  await sql`
+    insert into unlock_attempts (client)
+    select client from unlock_attempts, generate_series(1, 19) where client <> 'stranger'
+  `;
   await page.getByLabel("Passphrase").fill(testPassphrase);
   await button(page, "Open our coin").click();
   await expect(page.getByRole("alert")).toHaveText(/Too many tries/);
