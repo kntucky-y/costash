@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f3f4f2;
+  --surface: #ffffff;
+  --line: #d3d7d3;
+  --text: #141716;
+  --muted: #5b615d;
+  --accent: #f2c9d0;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #101312;
+  --surface: #1a1e1c;
+  --line: #343a37;
+  --text: #eceeea;
+  --muted: #9aa19c;
+  --accent: #d9a3ae;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+
+  --font-sans: var(--font-bricolage);
+  --ease-soft: var(--ease-out-soft);
+
+  --radius-control: 12px;
+  --radius-card: 20px;
+}
+
+@utility button-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  transition:
+    transform 200ms var(--ease-out-soft),
+    opacity 200ms;
+  &:hover {
+    transform: translateY(-2px);
+  }
+  &:active {
+    transform: none;
+    opacity: 0.85;
+  }
+}
+
+@utility button-quiet {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+@utility underline-slide {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -4px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 250ms var(--ease-out-soft);
+  }
+  :is(a, button):is(:hover, :focus-visible, [aria-current]) > &::after {
+    transform: none;
+    transform-origin: left;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-bricolage);
+    font-weight: 450;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
