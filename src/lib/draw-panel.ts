@@ -1,6 +1,5 @@
 import { actions, isActionError } from "astro:actions";
 import { connect } from "./connector";
-import { dateIn } from "./dates";
 import { formatMoney } from "./money";
 import { describeYear, type Year } from "./year";
 
@@ -125,7 +124,7 @@ export function startPanel(panel: HTMLElement) {
     try {
       await task();
     } catch (problem) {
-      // Another tab or device got ahead, or the session ended. The server knows the right state.
+      // Another tab or device got ahead, or the device was locked. The server knows the right state.
       if (
         isActionError(problem) &&
         ["CONFLICT", "NOT_FOUND", "UNAUTHORIZED"].includes(problem.code)
@@ -167,7 +166,8 @@ export function startPanel(panel: HTMLElement) {
       connector.addEventListener("animationend", () => delete connector.dataset.drawing, {
         once: true,
       });
-      find("[data-announce]").textContent = `Day ${day}: ${money(number)}`;
+      find("[data-announce]").textContent =
+        `Day ${day}: ${money(number)}. ${describeYear(year).note}`;
       save.focus();
     }),
   );
@@ -190,10 +190,9 @@ export function startPanel(panel: HTMLElement) {
   save.addEventListener("click", () => setSaved(save, true));
   undo.addEventListener("click", () => setSaved(undo, false));
 
-  // A page left open overnight still shows yesterday.
-  const openedOn = dateIn(year.timeZone);
+  // Coming back to the page shows a new day, and what the other person did meanwhile.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !busy && dateIn(year.timeZone) !== openedOn) location.reload();
+    if (!document.hidden && !busy) location.reload();
   });
 
   // Runs once at the start too, which draws the line for a number already on screen.
