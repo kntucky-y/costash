@@ -10,6 +10,8 @@
   --text: #141716;
   --muted: #5b615d;
   --accent: #f2c9d0;
+  --danger: #b4483f;
+  --on-danger: #ffffff;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -22,6 +24,8 @@
   --text: #eceeea;
   --muted: #9aa19c;
   --accent: #d9a3ae;
+  --danger: #e59a92;
+  --on-danger: #101312;
 }
 
 @theme inline {
@@ -32,6 +36,8 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
 
   --font-sans: var(--font-bricolage);
   --ease-soft: var(--ease-out-soft);
@@ -60,12 +66,31 @@
     transform: none;
     opacity: 0.85;
   }
+  &[aria-busy="true"] {
+    transform: none;
+    opacity: 0.6;
+  }
 }
 
 @utility button-quiet {
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+@utility button-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+@utility field {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 12px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
 }
 
 @utility underline-slide {
