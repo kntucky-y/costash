@@ -1,3 +1,4 @@
+import { actions, isActionError } from "astro:actions";
 import { connect } from "./connector";
 import { formatMoney } from "./money";
 import { describeYear, type Year } from "./year";
@@ -18,6 +19,7 @@ export function startPanel(panel: HTMLElement) {
   const save = find<HTMLButtonElement>("[data-save]");
   const draw = find<HTMLButtonElement>("[data-draw]");
   const undo = find<HTMLButtonElement>("[data-undo]");
+  const error = find("[data-error]");
   const connector = find<SVGSVGElement>("[data-connector]");
   const path = find<SVGPathElement>("[data-connector] path");
 
@@ -27,6 +29,9 @@ export function startPanel(panel: HTMLElement) {
 
   let shownTotal = describeYear(year).saved;
   let busy = false;
+  let connected: number | undefined;
+  /** What was on screen before a draw, to put back if it fails. */
+  let before: { text: string; connected: number | undefined } | null = null;
 
   /** Calls `step` with progress from 0 to 1 on every frame until the time is up. */
   function play(duration: number, step: (progress: number) => void) {
@@ -43,6 +48,7 @@ export function startPanel(panel: HTMLElement) {
   }
 
   function placeConnector(number: number | undefined) {
+    connected = number;
     if (number === undefined) {
       path.removeAttribute("d");
       return;
@@ -66,9 +72,18 @@ export function startPanel(panel: HTMLElement) {
     find("[data-left-over]").textContent = view.leftOver;
     amount.classList.remove("text-muted");
     if (view.shown) amount.textContent = money(view.shown.number);
-    save.hidden = !view.shown || view.shown.saved;
-    undo.hidden = !view.shown?.saved;
+    save.hidden = !view.shown || !!view.shown.savedAt;
+    undo.hidden = !view.shown?.savedAt;
     draw.hidden = view.nextDay === null;
+    find("[data-finished]").hidden = !view.finished;
+    find("[data-recent]").hidden = view.recent.length === 0;
+    for (const [index, row] of panel.querySelectorAll<HTMLElement>("[data-recent-row]").entries()) {
+      const entry = view.recent[index];
+      row.hidden = !entry;
+      const [date, value] = row.children;
+      if (date) date.textContent = entry?.date ?? "";
+      if (value) value.textContent = entry?.amount ?? "";
+    }
     draw.textContent = view.drawLabel;
     draw.classList.toggle("button-quiet", !save.hidden);
     placeConnector(view.shown?.number);
@@ -88,60 +103,97 @@ export function startPanel(panel: HTMLElement) {
     });
   }
 
-  draw.addEventListener("click", async () => {
-    if (busy) return;
-    const day = year.draws.length + 1;
-    const used = new Set(year.draws.map((entry) => entry.number));
-    const left = Array.from({ length: year.totalDays }, (_, index) => index + 1).filter(
-      (number) => !used.has(number),
-    );
-    // shortcut: picks in the browser for the design preview, replace with the draw_number action.
-    const number = left[Math.floor(Math.random() * left.length)];
-    if (number === undefined) return;
-
-    busy = true;
-    placeConnector(undefined);
-    amount.classList.remove("text-muted");
-    if (!isStill()) {
-      let lastSwap = -1;
-      await play(FLICK_MS, (progress) => {
-        // Swaps slow down as the draw settles.
-        const swap = Math.floor((1 - (1 - progress) ** 2) * 14);
-        if (swap === lastSwap) return;
-        lastSwap = swap;
-        amount.textContent = money(Math.ceil(Math.random() * year.totalDays));
-      });
-    }
-
-    year.draws.push({ day, number, saved: false });
-    render(true);
-    const landed = dot(number);
-    landed.dataset.state = "drawn";
-    landed.dataset.landed = "";
-    connector.dataset.drawing = "";
-    connector.addEventListener("animationend", () => delete connector.dataset.drawing, {
-      once: true,
+  function flick() {
+    if (isStill()) return;
+    let lastSwap = -1;
+    return play(FLICK_MS, (progress) => {
+      // Swaps slow down as the draw settles.
+      const swap = Math.floor((1 - (1 - progress) ** 2) * 14);
+      if (swap === lastSwap) return;
+      lastSwap = swap;
+      amount.textContent = money(Math.ceil(Math.random() * year.totalDays));
     });
-    find("[data-announce]").textContent = `Day ${day}: ${money(number)}`;
-    save.focus();
-    busy = false;
-  });
-
-  function setSaved(saved: boolean) {
-    const last = year.draws.at(-1);
-    if (busy || !last) return;
-    last.saved = saved;
-    dot(last.number).dataset.state = saved ? "saved" : "drawn";
-    const view = render(true);
-    countTo(view.saved);
-    find("[data-announce]").textContent = `${money(view.saved)} saved. ${view.note}`;
-    if (!saved) save.focus();
-    else if (draw.hidden) undo.focus();
-    else draw.focus();
   }
 
-  save.addEventListener("click", () => setSaved(true));
-  undo.addEventListener("click", () => setSaved(false));
+  /** Runs one request at a time, with its button marked busy and any problem explained. */
+  async function run(button: HTMLButtonElement, task: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
+    error.hidden = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await task();
+    } catch (problem) {
+      // Another tab or device got ahead, or the device was locked. The server knows the right state.
+      if (
+        isActionError(problem) &&
+        ["CONFLICT", "NOT_FOUND", "UNAUTHORIZED"].includes(problem.code)
+      ) {
+        location.reload();
+        return;
+      }
+      if (before) {
+        amount.textContent = before.text;
+        placeConnector(before.connected);
+      }
+      error.textContent = "That didn't go through. Check your connection and try again.";
+      error.hidden = false;
+    } finally {
+      button.removeAttribute("aria-busy");
+      busy = false;
+      before = null;
+    }
+  }
+
+  draw.addEventListener("click", () =>
+    run(draw, async () => {
+      const day = year.draws.length + 1;
+      before = { text: amount.textContent, connected };
+      placeConnector(undefined);
+      amount.classList.remove("text-muted");
+      const flicking = flick();
+      const number = await actions.drawNumber
+        .orThrow({ yearId: year.id, day })
+        // Even a failed draw waits, so late flicks can't overwrite what's put back.
+        .finally(() => flicking);
+
+      year.draws.push({ day, number, savedAt: null });
+      render(true);
+      const landed = dot(number);
+      landed.dataset.state = "drawn";
+      landed.dataset.landed = "";
+      connector.dataset.drawing = "";
+      connector.addEventListener("animationend", () => delete connector.dataset.drawing, {
+        once: true,
+      });
+      find("[data-announce]").textContent =
+        `Day ${day}: ${money(number)}. ${describeYear(year).note}`;
+      save.focus();
+    }),
+  );
+
+  const setSaved = (button: HTMLButtonElement, saved: boolean) =>
+    run(button, async () => {
+      const last = year.draws.at(-1);
+      if (!last) return;
+      await actions.setSaved.orThrow({ yearId: year.id, day: last.day, saved });
+      last.savedAt = saved ? new Date().toISOString() : null;
+      dot(last.number).dataset.state = saved ? "saved" : "drawn";
+      const view = render(true);
+      countTo(view.saved);
+      find("[data-announce]").textContent = `${money(view.saved)} saved. ${view.note}`;
+      if (!saved) save.focus();
+      else if (draw.hidden) undo.focus();
+      else draw.focus();
+    });
+
+  save.addEventListener("click", () => setSaved(save, true));
+  undo.addEventListener("click", () => setSaved(undo, false));
+
+  // Coming back to the page shows a new day, and what the other person did meanwhile.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !busy) location.reload();
+  });
 
   // Runs once at the start too, which draws the line for a number already on screen.
   let keepLast = false;

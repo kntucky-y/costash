@@ -1,0 +1,132 @@
+---
+import Base from "@/layouts/Base.astro";
+import { loadYear } from "@/lib/load-year";
+import { formatMoney } from "@/lib/money";
+import { describeYear, groupByMonth } from "@/lib/year";
+
+const year = await loadYear(Astro.locals);
+if (!year) return Astro.redirect("/start");
+
+const onlyUnsaved = Astro.url.searchParams.get("show") === "unsaved";
+const months = groupByMonth(year, onlyUnsaved);
+const { saved, goal } = describeYear(year);
+const savedCount = year.draws.filter((draw) => draw.savedAt).length;
+const filters = [
+  { label: "All", href: "/history", current: !onlyUnsaved },
+  { label: "Not saved yet", href: "/history?show=unsaved", current: onlyUnsaved },
+];
+---
+
+<Base title="History">
+  <div class="mx-auto grid max-w-2xl gap-8 px-6 py-8 max-[374px]:px-3 lg:py-12">
+    <div class="grid gap-2">
+      <h1 class="text-xl font-bold">Your savings so far</h1>
+      <p class="text-6xl leading-none font-extrabold tracking-tight tabular-nums lg:text-8xl">
+        {formatMoney(saved, year.currency)}
+      </p>
+      <p class="text-muted">
+        {savedCount} of {year.totalDays} numbers saved. The full coin is {goal}.
+      </p>
+    </div>
+
+    <nav aria-label="Filter" class="flex gap-6">
+      {
+        filters.map(({ label, href, current }) => (
+          <a {href} aria-current={current ? "true" : undefined} class="py-2">
+            <span class="underline-slide">{label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <p data-error role="alert" hidden class="text-danger"></p>
+
+    {
+      months.length === 0 && (
+        <p>
+          {onlyUnsaved
+            ? "Every number you've drawn is saved."
+            : "Nothing here yet. Draw your first number on the Today page."}
+        </p>
+      )
+    }
+    {
+      months.map((month) => (
+        <section class="rounded-card border border-line bg-surface px-4 max-[374px]:px-3 pt-4 pb-2 lg:px-6">
+          <div class="flex items-center justify-between gap-4 border-b border-line pb-2">
+            <h2 class="font-bold">{month.name}</h2>
+            {!onlyUnsaved && (
+              <p class="rounded-full bg-green px-3 text-sm font-bold text-on-pastel tabular-nums">
+                {month.saved} saved
+              </p>
+            )}
+          </div>
+          <ul class="divide-y divide-line">
+            {month.entries.map(({ day, date, amount, each, savedOn }) => (
+              <li class="grid grid-cols-[1fr_auto_104px] items-center gap-3 py-2">
+                <div>
+                  <p>{date}</p>
+                  <p class="text-sm whitespace-nowrap text-muted">
+                    {savedOn ? `Saved ${savedOn}` : "Not saved"}
+                  </p>
+                </div>
+                <div class="text-right tabular-nums">
+                  <p class="text-xl font-bold">{amount}</p>
+                  <p class="text-sm whitespace-nowrap text-muted">{each} each</p>
+                </div>
+                <button
+                  type="button"
+                  data-set-saved={savedOn ? "false" : "true"}
+                  data-day={day}
+                  class:list={[
+                    "min-h-11 rounded-control text-sm transition-opacity aria-busy:opacity-60",
+                    savedOn ? "text-muted" : "bg-green font-bold text-on-pastel",
+                  ]}
+                >
+                  <span class={savedOn ? "underline-slide" : undefined}>
+                    {savedOn ? "Undo" : "We saved it"}
+                  </span>
+                  <span class="sr-only">
+                    , {amount} from day {day}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+  <div data-year-id={year.id} hidden></div>
+</Base>
+
+<script>
+  import { actions } from "astro:actions";
+
+  const yearId = document.querySelector<HTMLElement>("[data-year-id]")?.dataset.yearId ?? "";
+  const problem = document.querySelector<HTMLElement>("[data-error]");
+
+  // Coming back to the page shows what the other person did meanwhile.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) location.reload();
+  });
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-set-saved]")) {
+    button.addEventListener("click", async () => {
+      if (button.ariaBusy === "true") return;
+      button.ariaBusy = "true";
+      try {
+        const saved = button.dataset.setSaved === "true";
+        await actions.setSaved.orThrow({ yearId, day: Number(button.dataset.day), saved });
+        // Totals, months and filters all change, so the server draws the page again.
+        location.reload();
+      } catch {
+        button.ariaBusy = null;
+        if (!problem) return;
+        problem.textContent = "That didn't go through. Check your connection and try again.";
+        problem.hidden = false;
+        problem.scrollIntoView({ block: "center" });
+      }
+    });
+  }
+</script>

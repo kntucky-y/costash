@@ -1,14 +1,17 @@
 import type { Year } from "@/lib/year";
 
-/** Made-up progress for the design preview: day 48, two draws behind, two numbers not saved. */
+/** Made-up progress for the example coin on the landing page. */
 export const sampleYear: Year = {
+  id: "sample",
   currency: "PHP",
+  timeZone: "Asia/Manila",
+  startDate: "2027-01-01",
   totalDays: 365,
-  today: 48,
-  draws: Array.from({ length: 46 }, (_, index) => ({
+  today: 121,
+  draws: Array.from({ length: 121 }, (_, index) => ({
     day: index + 1,
     // Looks random but never repeats: triangular steps modulo a prime.
     number: (((index + 9) * (index + 10) * 53) / 2) % 359 || 359,
-    saved: index !== 20 && index !== 38,
+    savedAt: index % 40 === 20 ? null : "2027-05-01T00:00:00Z",
   })),
 };

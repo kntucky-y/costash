@@ -1,8 +1,20 @@
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, fontProviders } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
+
+const server = { context: "server", access: "secret" } as const;
 
 export default defineConfig({
+  output: "server",
+  adapter: vercel(),
   devToolbar: { enabled: false },
+  env: {
+    schema: {
+      // Long enough that guessing it is hopeless.
+      PASSPHRASE: envField.string({ ...server, min: 16 }),
+      DATABASE_URL: envField.string({ ...server, url: true }),
+    },
+  },
   fonts: [
     {
       provider: fontProviders.fontsource(),
@@ -16,7 +28,7 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
-    // Keeps scripts in files, so the site can use a strict security policy.
+    // Keeps scripts in files, which the security policy in vercel.json relies on.
     build: { assetsInlineLimit: 0 },
   },
 });

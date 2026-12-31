@@ -1,0 +1,180 @@
+import { testPassphrase } from "../database";
+import { button, expect, test } from "./helpers";
+
+test("starts a year with the full total shown first", async ({ page, unlocked: _ }) => {
+  await page.goto("/today");
+  await expect(page).toHaveURL("/start");
+  await page.getByLabel("Currency").selectOption("USD");
+  await expect(page.locator("[data-goal]")).toHaveText(/^\$13[34],\d{3}$/);
+  await button(page, "Start our year").click();
+  await expect(page).toHaveURL("/today");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Day 1 of 36[56]$/);
+});
+
+test("draws, keeps the number after a refresh, saves and undoes", async ({ page, yearOnDay }) => {
+  await yearOnDay(5, 3);
+  await page.goto("/today");
+  const amount = page.locator("[data-amount]");
+  const total = page.locator("[data-total]");
+  await expect(total).toHaveText("₱12");
+  await expect(page.locator("[data-recent-row]")).toHaveText([/₱6/, /₱4/, /₱2/]);
+
+  await button(page, "Draw for day 4").click();
+  await expect(button(page, "We saved it")).toBeFocused();
+  const drawn = (await amount.textContent()) ?? "";
+  await page.reload();
+  await expect(amount).toHaveText(drawn);
+
+  await button(page, "We saved it").click();
+  await expect(total).not.toHaveText("₱12");
+  await button(page, "Mark as not saved").click();
+  await expect(total).toHaveText("₱12");
+
+  // An unsaved number doesn't block the next draw.
+  await button(page, "Draw today's number").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day 5 of 365");
+  await button(page, "We saved it").click();
+  await expect(page.getByText("Come back tomorrow for day 6.").first()).toBeVisible();
+  await expect(page.locator("[data-draw]")).toBeHidden();
+});
+
+test("shows past savings and saves an older number", async ({ page, yearOnDay }) => {
+  await yearOnDay(5, 3);
+  await page.goto("/today");
+  await button(page, "Draw for day 4").click();
+  await button(page, "Draw today's number").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day 5 of 365");
+
+  await page.getByRole("link", { name: "See all" }).click();
+  await expect(page.getByText("3 of 365 numbers saved.")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+
+  await page.getByRole("link", { name: "Not saved yet" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await button(page, /^We saved it.*day 4$/).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByText("4 of 365 numbers saved.")).toBeVisible();
+});
+
+test("explains a failed draw and lets it be retried", async ({ page, yearOnDay }) => {
+  await yearOnDay(1);
+  await page.goto("/today");
+  await page.route("**/_actions/**", (route) => route.abort());
+  await button(page, "Draw today's number").click();
+  await expect(page.getByRole("alert")).toHaveText(/didn't go through/);
+  await expect(page.locator("[data-amount]")).toHaveText("₱?");
+  await page.unroute("**/_actions/**");
+  await button(page, "Draw today's number").click();
+  await expect(button(page, "We saved it")).toBeFocused();
+});
+
+test("finishes a full coin and offers a new year", async ({ page, yearOnDay }) => {
+  await yearOnDay(400, 364);
+  await page.goto("/today");
+  await button(page, "Draw for day 365").click();
+  await expect(page.locator("[data-amount]")).toHaveText("₱365");
+  await button(page, "We saved it").click();
+  await expect(page.locator("[data-total]")).toHaveText("₱133,590");
+  await page.getByRole("link", { name: "Start a new year" }).click();
+  await button(page, "Start our year").click();
+  await expect(page.locator("[data-total]")).toHaveText("₱0");
+});
+
+test("shows both phones the same coin", async ({ page, yearOnDay, browser, deviceCookie }) => {
+  await yearOnDay(1);
+  const other = await browser.newContext({ baseURL: deviceCookie.url });
+  await other.addCookies([deviceCookie]);
+  const theirs = await other.newPage();
+  await page.goto("/today");
+  await theirs.goto("/today");
+
+  // Both draw the same day from pages opened before either draw.
+  await Promise.all([
+    button(page, "Draw today's number").click(),
+    button(theirs, "Draw today's number").click(),
+  ]);
+  await expect(button(page, "We saved it")).toBeFocused();
+  await expect(button(theirs, "We saved it")).toBeFocused();
+  const drawn = (await page.locator("[data-amount]").textContent()) ?? "";
+  await expect(theirs.locator("[data-amount]")).toHaveText(drawn);
+
+  await button(page, "We saved it").click();
+  const both = `₱${(Number(drawn.slice(1)) * 2).toLocaleString("en")}`;
+  await expect(page.locator("[data-total]")).toHaveText(both);
+  // Coming back to the app on the other phone.
+  await theirs.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(theirs.locator("[data-total]")).toHaveText(both);
+  await other.close();
+});
+
+test("deletes the year after asking", async ({ page, yearOnDay }) => {
+  await yearOnDay(3, 2);
+  await page.goto("/menu");
+  await page.getByText("Delete this year", { exact: true }).click();
+  await button(page, "Delete this year for good").click();
+  await expect(page).toHaveURL("/start");
+});
+
+test("opens with the passphrase, stays open, and locks again", async ({ page, yearOnDay }) => {
+  await yearOnDay(1);
+  await page.context().clearCookies();
+  await page.goto("/");
+  await page.getByLabel("Passphrase").fill("not the passphrase");
+  await button(page, "Open our coin").click();
+  await expect(page.getByRole("alert")).toHaveText(/not the passphrase/);
+
+  await page.getByLabel("Passphrase").fill(`${testPassphrase} `);
+  await button(page, "Open our coin").click();
+  await expect(page).toHaveURL("/today");
+  await page.goto("/");
+  await expect(page).toHaveURL("/today");
+
+  await page.goto("/menu");
+  await button(page, "Lock this device").click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/today");
+  await expect(page).toHaveURL("/");
+});
+
+test("stops guessing after 20 tries", async ({ page, sql }) => {
+  await sql`select allow_unlock() from generate_series(1, 20)`;
+  await page.goto("/");
+  await page.getByLabel("Passphrase").fill(testPassphrase);
+  await button(page, "Open our coin").click();
+  await expect(page.getByRole("alert")).toHaveText(/Too many tries/);
+});
+
+test("keeps out devices without the right key", async ({ page, request, deviceCookie }) => {
+  await page.context().addCookies([{ ...deviceCookie, value: "made-up" }]);
+  for (const name of ["today", "history", "start", "menu"]) {
+    // One page can answer to several addresses.
+    for (const path of [
+      name,
+      `${name}/`,
+      `${name}.html`,
+      `${name}/index.html`,
+      `%${name.charCodeAt(0).toString(16)}${name.slice(1)}`,
+    ]) {
+      const response = await page.request.get(`/${path}`, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(302);
+      expect(response.headers().location, path).toBe("/");
+    }
+  }
+  const yearId = "00000000-0000-4000-8000-000000000000";
+  const headers = { Origin: deviceCookie.url };
+  const refused = await Promise.all([
+    request.post("/_actions/drawNumber", { headers, data: { yearId, day: 1 } }),
+    request.post("/_actions/setSaved", { headers, data: { yearId, day: 1, saved: true } }),
+    request.post("/_actions/deleteYear", { headers, multipart: { yearId } }),
+    request.post("/_actions/startYear", {
+      headers,
+      multipart: { currency: "PHP", timeZone: "UTC" },
+    }),
+  ]);
+  expect(refused.map((response) => response.status())).toEqual([401, 401, 401, 401]);
+  const forged = await request.post("/_actions/deleteYear", {
+    headers: { Origin: "https://example.test" },
+    multipart: { yearId },
+  });
+  expect(forged.status()).toBe(403);
+});

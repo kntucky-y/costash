@@ -4,24 +4,35 @@
 
 :root {
   color-scheme: light;
-  --bg: #f3f4f2;
+  --bg: #f1f7fb;
   --surface: #ffffff;
-  --line: #d3d7d3;
-  --text: #141716;
-  --muted: #5b615d;
-  --accent: #f2c9d0;
+  --line: #cfdfe8;
+  --text: #17242b;
+  --muted: #50656f;
+  /* Blue is still to do, green is saved. */
+  --blue: #b7d9ee;
+  --green: #b3dfc4;
+  --green-edge: #3f7f5c;
+  --on-pastel: #17242b;
+  --danger: #b4483f;
+  --on-danger: #ffffff;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #101312;
-  --surface: #1a1e1c;
-  --line: #343a37;
-  --text: #eceeea;
-  --muted: #9aa19c;
-  --accent: #d9a3ae;
+  --bg: #11191d;
+  --surface: #1a252a;
+  --line: #2e3e46;
+  --text: #e8f0f2;
+  --muted: #98abb4;
+  --blue: #8db8d1;
+  --green: #92c7a7;
+  --green-edge: #c9ecd6;
+  --on-pastel: #11191d;
+  --danger: #e59a92;
+  --on-danger: #11191d;
 }
 
 @theme inline {
@@ -31,7 +42,11 @@
   --color-line: var(--line);
   --color-text: var(--text);
   --color-muted: var(--muted);
-  --color-accent: var(--accent);
+  --color-blue: var(--blue);
+  --color-green: var(--green);
+  --color-on-pastel: var(--on-pastel);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
 
   --font-sans: var(--font-bricolage);
   --ease-soft: var(--ease-out-soft);
@@ -47,8 +62,8 @@
   min-height: 48px;
   padding-inline: 24px;
   border-radius: var(--radius-control);
-  background: var(--text);
-  color: var(--bg);
+  background: var(--blue);
+  color: var(--on-pastel);
   font-weight: 700;
   transition:
     transform 200ms var(--ease-out-soft),
@@ -60,12 +75,35 @@
     transform: none;
     opacity: 0.85;
   }
+  &[aria-busy="true"] {
+    transform: none;
+    opacity: 0.6;
+  }
+}
+
+@utility button-green {
+  background: var(--green);
 }
 
 @utility button-quiet {
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+@utility button-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+@utility field {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 12px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
 }
 
 @utility underline-slide {

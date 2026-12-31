@@ -33,24 +33,46 @@ const money = (amount: number) => formatMoney(amount, year.currency);
       <button
         type="button"
         data-save
-        hidden={!view.shown || view.shown.saved}
-        class="button-main max-lg:w-full">I saved it</button
+        hidden={!view.shown || !!view.shown.savedAt}
+        class="button-main button-green max-lg:w-full">We saved it</button
       >
       <button
         type="button"
         data-draw
         hidden={!view.nextDay}
-        class:list={["button-main max-lg:w-full", view.shown && !view.shown.saved && "button-quiet"]}
+        class:list={["button-main max-lg:w-full", view.shown && !view.shown.savedAt && "button-quiet"]}
         >{view.drawLabel}</button
       >
-      <button type="button" data-undo hidden={!view.shown?.saved} class="min-h-12 px-3">
+      <button type="button" data-undo hidden={!view.shown?.savedAt} class="min-h-12 px-3">
         <span class="underline-slide">Mark as not saved</span>
       </button>
     </div>
+    <p data-error role="alert" hidden class="text-danger"></p>
+    <a href="/start" data-finished hidden={!view.finished} class="button-main">Start a new year</a>
     <div>
       <p><strong data-total class="tabular-nums">{money(view.saved)}</strong> saved of {view.goal}</p>
       <p data-left-over class="text-sm text-muted">{view.leftOver}</p>
     </div>
+    <section
+      data-recent
+      hidden={view.recent.length === 0}
+      class="w-full rounded-card border border-line bg-surface px-6 py-4 lg:max-w-sm"
+    >
+      <div class="flex items-baseline justify-between border-b border-line pb-2">
+        <h2 class="font-bold">Recent savings</h2>
+        <a href="/history" class="py-1 text-sm"><span class="underline-slide">See all</span></a>
+      </div>
+      <ul class="divide-y divide-line">
+        {
+          [0, 1, 2].map((index) => (
+            <li data-recent-row hidden={!view.recent[index]} class="flex justify-between py-2">
+              <span class="text-muted">{view.recent[index]?.date}</span>
+              <span class="font-bold tabular-nums">{view.recent[index]?.amount}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
     <p data-announce role="status" class="sr-only"></p>
   </div>
 

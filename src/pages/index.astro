@@ -1,10 +1,62 @@
 ---
+import { actions } from "astro:actions";
+import Coin from "@/components/Coin.astro";
+import { sampleYear } from "@/data/sample-year";
 import Base from "@/layouts/Base.astro";
+
+const result = Astro.getActionResult(actions.unlock);
+if (Astro.locals.unlocked || (result && !result.error)) return Astro.redirect("/today");
+
+const problems: Record<string, string> = {
+  FORBIDDEN: "That's not the passphrase. Try again.",
+  TOO_MANY_REQUESTS: "Too many tries. Wait an hour, then try again.",
+};
+const problem = result?.error && (problems[result.error.code] ?? "That didn't work. Try again.");
 ---
 
 <Base>
-  <section class="grid gap-6 px-6 py-12 lg:px-12">
-    <h1 class="text-xl font-bold">Draw a number each day. Save that amount.</h1>
-    <a href="/today" class="button-main justify-self-start">See the sample year</a>
-  </section>
+  <div
+    class="mx-auto grid max-w-[1360px] items-center gap-8 px-6 py-8 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[420px_1fr] lg:gap-24 lg:px-12"
+  >
+    <div class="grid gap-6">
+      <h1 class="text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">
+        Draw a number each day. Save it together.
+      </h1>
+      <p class="max-w-prose">
+        Every number from 1 to 365 comes up once. You each put that amount away, and in a year your
+        coin is full.
+      </p>
+      <form method="POST" action={actions.unlock} class="grid max-w-sm gap-4">
+        <label class="grid gap-2">
+          <span class="font-bold">Passphrase</span>
+          <input
+            type="password"
+            name="passphrase"
+            required
+            maxlength="200"
+            autocomplete="current-password"
+            aria-describedby={problem ? "problem" : undefined}
+            aria-invalid={problem ? "true" : undefined}
+            class="field"
+          />
+        </label>
+        {
+          problem && (
+            <p id="problem" role="alert" class="text-danger">
+              {problem}
+            </p>
+          )
+        }
+        <button class="button-main">Open our coin</button>
+      </form>
+    </div>
+    <figure class="mx-auto grid w-full max-w-[min(100%,calc(100dvh-10rem))] gap-4">
+      <Coin
+        totalDays={sampleYear.totalDays}
+        draws={sampleYear.draws}
+        label="Example coin made of 365 dots, about a third of them filled in"
+      />
+      <figcaption class="text-center text-sm text-muted">An example coin after four months</figcaption>
+    </figure>
+  </div>
 </Base>

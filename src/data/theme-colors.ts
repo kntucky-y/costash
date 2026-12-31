@@ -1,2 +1,2 @@
 /** Browser chrome colors. Match `--bg` in global.css. */
-export const themeColors = { light: "#f3f4f2", dark: "#101312" } as const;
+export const themeColors = { light: "#f1f7fb", dark: "#11191d" } as const;
