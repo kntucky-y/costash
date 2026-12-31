@@ -51,7 +51,13 @@ test("nothing scrolls sideways", async ({ page, yearOnDay }) => {
     await page.goto(path);
     for (const width of [320, 375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      const extra = await page.evaluate(() => document.documentElement.scrollWidth);
+      // <main> hides what sticks out, so it's measured too.
+      const extra = await page.evaluate(() =>
+        Math.max(
+          document.documentElement.scrollWidth,
+          document.querySelector("main")?.scrollWidth ?? 0,
+        ),
+      );
       expect(extra, `${path} at ${width}`).toBeLessThanOrEqual(width);
     }
   }
