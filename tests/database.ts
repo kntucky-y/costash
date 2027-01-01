@@ -18,14 +18,15 @@ export async function createDatabase(name: `test_${string}`) {
   await sql.end();
 }
 
-export const clearDatabase = (sql: Sql) => sql`truncate years, draws, unlock_attempts`;
+export const clearDatabase = (sql: Sql) => sql`truncate years, ranges, draws, unlock_attempts`;
 
 /** Starts the year, moved into the past so that today is the given day. */
-export async function startYearOnDay(sql: Sql, day: number, totalDays = 365) {
+export async function startYearOnDay(sql: Sql, day: number, totalDays = 365, size = totalDays) {
   const [year] = await sql<[{ id: string }]>`
     insert into years (currency, time_zone, start_date, total_days)
     values ('PHP', 'UTC', (now() at time zone 'UTC')::date - ${day - 1}::int, ${totalDays})
     returning id
   `;
+  await sql`insert into ranges (year_id, first_day, size) values (${year.id}, 1, ${size})`;
   return year.id;
 }

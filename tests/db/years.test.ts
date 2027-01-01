@@ -41,6 +41,22 @@ describe("dates", () => {
   });
 });
 
+// The same cases as the unit test.
+it.each([
+  ["2027-01-01", 1, 31],
+  ["2027-01-01", 32, 28],
+  ["2027-01-01", 40, 20],
+  ["2027-01-01", 335, 31],
+  ["2028-01-01", 32, 29],
+  ["2027-01-15", 1, 31],
+  ["2027-01-31", 1, 28],
+  ["2027-01-31", 29, 31],
+  ["2028-02-29", 1, 29],
+  ["2028-02-29", 336, 30],
+])("from %s, day %i has %i days left in its month", async (date, day, days) => {
+  expect(await sql`select days_left_in_month(${date}::date, ${day}) as days`).toEqual([{ days }]);
+});
+
 describe("starting a year", () => {
   it("begins today, on day 1", async () => {
     await start();
@@ -61,6 +77,11 @@ describe("starting a year", () => {
     expect(year?.wait).toBeGreaterThanOrEqual(0);
     expect(year?.wait).toBeLessThan(366);
     if (year?.wait > 0) await expect(draw(year?.id, 1)).rejects.toThrow("too_early");
+  });
+
+  it("can start with one month's numbers", async () => {
+    await sql`select start_year('PHP', 'UTC', 2, true, true)`;
+    expect(await sql`select first_day, size from ranges`).toEqual([{ first_day: 1, size: 31 }]);
   });
 
   it("refuses other shares", async () => {
@@ -112,6 +133,50 @@ describe("drawing", () => {
       await start();
     },
   );
+});
+
+describe("picking the next numbers", () => {
+  const choose = (id: string, day: number, monthly: boolean) =>
+    sql`select choose_range(${id}, ${day}, ${monthly})`;
+  const drawDays = async (id: string, from: number, to: number) => {
+    const numbers: number[] = [];
+    for (let day = from; day <= to; day++) numbers.push(await draw(id, day));
+    return numbers.toSorted((a, b) => a - b);
+  };
+  const upTo = (size: number) => Array.from({ length: size }, (_, index) => index + 1);
+
+  it("draws one month, then the rest of the year, each from 1", async () => {
+    const id = await startYearOnDay(sql, 400, 365, 31);
+    expect(await drawDays(id, 1, 31)).toEqual(upTo(31));
+    await expect(draw(id, 32)).rejects.toThrow("no_range");
+    await choose(id, 32, false);
+    expect(await drawDays(id, 32, 365)).toEqual(upTo(334));
+    await expect(choose(id, 366, false)).rejects.toThrow("wrong_day");
+  });
+
+  it("fills the year exactly with twelve months", async () => {
+    const id = await startYearOnDay(sql, 400, 365, 28);
+    await sql`update years set start_date = '2025-01-31'`;
+    await drawDays(id, 1, 28);
+    for (let months = 2; months <= 12; months++) {
+      const [{ next = 0 } = {}] = await sql`select (sum(size) + 1)::int as next from ranges`;
+      await choose(id, next, true);
+      const [{ last = 0 } = {}] = await sql`select sum(size)::int as last from ranges`;
+      expect(await drawDays(id, next, last)).toEqual(upTo(last - next + 1));
+    }
+    expect(await sql`select day from draws`).toHaveLength(365);
+  });
+
+  it("can't pick early, or again", async () => {
+    const id = await startYearOnDay(sql, 31, 365, 31);
+    await expect(choose(id, 32, true)).rejects.toThrow("wrong_day");
+    await drawDays(id, 1, 31);
+    await expect(choose(id, 32, true)).rejects.toThrow("too_early");
+    await sql`update years set start_date = start_date - 1`;
+    const picks = await Promise.allSettled([choose(id, 32, true), choose(id, 32, false)]);
+    expect(picks.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    expect(await sql`select size from ranges`).toHaveLength(2);
+  });
 });
 
 it("marks a number saved, keeps the first date, and undoes it", async () => {
