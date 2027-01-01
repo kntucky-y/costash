@@ -14,9 +14,9 @@
 
 <br />
 
-**costash**, short for "couple's stash", is a saving tracker for two. Draw a number each day, put that
-amount away, and watch your coin fill up over a year. Both phones share one coin and one history,
-opened with one passphrase.
+**costash**, short for "couple's stash", is a free, open-source saving tracker for two. Draw a number
+each day, put that amount away, and watch your coin fill up. Draw from one month's numbers at a time, or
+from the whole year's. Both phones share the same coin and history, opened with one passphrase.
 
 It only keeps track, and **never holds or moves money**. There's no public costash to sign up for: each
 couple [runs their own copy](#run-your-own-copy), so your savings stay in your own database.
@@ -34,12 +34,12 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
 
 ## Features
 
-| Saving                                                                           | Looking back                                                    | All around                                                   |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save | One coin and history on both phones, with no accounts        |
-| Save each number once together, or once each                                     | Every number by month, with what's not saved yet                | Light and dark themes that follow your device, with a toggle |
-| Start the day you set it up, or on January 1                                     | Mark an older number as saved, or undo it                       | Eight currencies, always at face value                       |
-| Missed days wait, so you can catch up any time                                   | Your total so far, next to the full goal                        | Still versions of every animation for reduced motion         |
+| Saving                                                                           | Looking back                                                      | All around                                                   |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save   | One coin and history on both phones, with no accounts        |
+| Save each number once together, or once each                                     | Every number by month, with what's not saved yet                  | Light and dark themes that follow your device, with a toggle |
+| Start the day you set it up, or on January 1                                     | Mark an older number as saved, or undo it                         | Eight currencies, always at face value                       |
+| Missed days wait, so you can catch up any time                                   | Your total for the year, next to what your coins so far add up to | Still versions of every animation for reduced motion         |
 
 **Which numbers you draw.** Each number in a range comes up once. After a month, you pick again: the next
 month's numbers, or one for every day left in the year. Draw 1 to 31 in January, for example, and the rest
@@ -174,7 +174,8 @@ copy however you like.
 
 ## License
 
-[MIT](LICENSE)
+costash is open source under the [MIT License](LICENSE). You can use, change and share it for free, even in
+your own projects, as long as you keep the copyright and license notice. It comes without any warranty.
 
 <br />
 
