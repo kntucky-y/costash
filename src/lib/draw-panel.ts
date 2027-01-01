@@ -29,7 +29,8 @@ export function startPanel(panel: HTMLElement) {
 
   let shownTotal = describeYear(year).saved;
   let busy = false;
-  let connected: number | undefined;
+  const coin = describeYear(year).range;
+  let connected = describeYear(year).shown?.number;
   /** What was on screen before a draw, to put back if it fails. */
   let before: { text: string; connected: number | undefined } | null = null;
 
@@ -111,7 +112,7 @@ export function startPanel(panel: HTMLElement) {
       const swap = Math.floor((1 - (1 - progress) ** 2) * 14);
       if (swap === lastSwap) return;
       lastSwap = swap;
-      amount.textContent = money(Math.ceil(Math.random() * year.totalDays));
+      amount.textContent = money(Math.ceil(Math.random() * (coin?.size ?? year.totalDays)));
     });
   }
 
@@ -158,6 +159,11 @@ export function startPanel(panel: HTMLElement) {
         .finally(() => flicking);
 
       year.draws.push({ day, number, savedAt: null });
+      // The first number of the next range belongs on a new coin, which the server draws.
+      if (describeYear(year).range?.firstDay !== coin?.firstDay) {
+        location.reload();
+        return;
+      }
       render(true);
       const landed = dot(number);
       landed.dataset.state = "drawn";
@@ -196,9 +202,7 @@ export function startPanel(panel: HTMLElement) {
   });
 
   // Runs once at the start too, which draws the line for a number already on screen.
-  let keepLast = false;
   new ResizeObserver(() => {
-    if (!busy) placeConnector(describeYear(year, keepLast).shown?.number);
-    keepLast = true;
+    if (!busy) placeConnector(connected);
   }).observe(panel);
 }

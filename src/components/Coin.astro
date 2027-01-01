@@ -3,13 +3,14 @@ import { COIN_SIZE, layCoin } from "@/lib/coin";
 import type { Draw } from "@/lib/year";
 
 interface Props {
-  totalDays: number;
+  /** How many numbers it has. */
+  size: number;
   draws: Draw[];
   label: string;
 }
 
-const { totalDays, draws, label } = Astro.props;
-const { radius, dots } = layCoin(totalDays);
+const { size, draws, label } = Astro.props;
+const { radius, dots } = layCoin(size);
 const states = new Map(draws.map((draw) => [draw.number, draw.savedAt ? "saved" : "drawn"]));
 ---
 

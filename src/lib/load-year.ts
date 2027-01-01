@@ -9,6 +9,10 @@ export async function loadYear(locals: App.Locals) {
     select
       id, currency, time_zone as "timeZone", start_date::text as "startDate",
       total_days as "totalDays", shares, day_at(start_date, time_zone, now()) as today,
+      (
+        select json_agg(json_build_object('firstDay', first_day, 'size', size) order by first_day)
+        from ranges where year_id = years.id
+      ) as ranges,
       coalesce(
         (
           select json_agg(

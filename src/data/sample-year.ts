@@ -8,6 +8,7 @@ export const sampleYear: Year = {
   startDate: "2027-01-01",
   totalDays: 365,
   shares: 2,
+  ranges: [{ firstDay: 1, size: 365 }],
   today: 121,
   draws: Array.from({ length: 121 }, (_, index) => ({
     day: index + 1,

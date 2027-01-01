@@ -19,7 +19,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page, "wrong passphrase");
     });
 
-    test("locked pages are accessible", async ({ page, yearOnDay }) => {
+    test("locked pages are accessible", async ({ page, yearOnDay, sql }) => {
       await page.goto("/start");
       await expectAccessible(page, "/start");
       await yearOnDay(12, 10);
@@ -30,6 +30,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page, "drawn");
       await page.goto("/history");
       await expectAccessible(page, "/history");
+      await sql`delete from years`;
+      await yearOnDay(32, 31, 31);
+      await page.goto("/today");
+      await expectAccessible(page, "picking");
       await page.goto("/menu");
       for (const summary of await page.locator("summary").all()) await summary.click();
       await expectAccessible(page, "/menu");

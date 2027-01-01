@@ -21,6 +21,14 @@ const choices = [
     ],
   },
   {
+    name: "range",
+    legend: "Which numbers do you draw first?",
+    options: [
+      { value: "month", label: "One month", detail: "" },
+      { value: "year", label: "Whole year", detail: "" },
+    ],
+  },
+  {
     name: "shares",
     legend: "How do you save each number?",
     options: [
@@ -90,7 +98,7 @@ const choices = [
       <p data-goal class="text-5xl leading-none font-extrabold tracking-tight tabular-nums"></p>
       <p data-dates class="text-sm text-muted"></p>
       <p class="text-sm text-muted">
-        Some days are only 1 and some are over 300. You can't change these choices later.
+        You can't change these choices later.
       </p>
     </div>
     <button class="button-main">Start our year</button>
@@ -98,7 +106,7 @@ const choices = [
 </Base>
 
 <script>
-  import { dateIn, dateOfDay, daysFrom, formatDate, nextJanuary } from "@/lib/dates";
+  import { dateIn, dateOfDay, daysFrom, daysLeftInMonth, formatDate, nextJanuary } from "@/lib/dates";
   import { CURRENCIES, formatMoney } from "@/lib/money";
   import { fullTotal } from "@/lib/year";
 
@@ -121,14 +129,22 @@ const choices = [
       const january = nextJanuary(today);
       const choice = new FormData(form);
       const start = choice.get("start") === "january" ? january : today;
-      const days = daysFrom(start);
+      const sizes = { month: daysLeftInMonth(start, 1), year: daysFrom(start) };
+      const monthly = choice.get("range") === "month";
+      const size = monthly ? sizes.month : sizes.year;
       const long = { month: "long", day: "numeric", year: "numeric" } as const;
       const code = CURRENCIES.find((option) => option === currency.value) ?? "PHP";
-      goal.textContent = formatMoney(fullTotal(days, Number(choice.get("shares"))), code);
-      dates.textContent = `${days} days, from ${formatDate(start, long)} to ${formatDate(dateOfDay(start, days), long)}.`;
-      for (const [value, date] of Object.entries({ today, january })) {
+      goal.textContent = formatMoney(fullTotal([{ size }], Number(choice.get("shares"))), code);
+      dates.textContent = `${size} days, from ${formatDate(start, long)} to ${formatDate(dateOfDay(start, size), long)}.${monthly ? " Then you pick again: another month, or the rest of the year." : ""}`;
+      const details = {
+        today: formatDate(today, { ...long, month: "short" }),
+        january: formatDate(january, { ...long, month: "short" }),
+        month: `1 to ${sizes.month}, then pick again`,
+        year: `1 to ${sizes.year}`,
+      };
+      for (const [value, text] of Object.entries(details)) {
         const detail = form.querySelector(`[data-detail=${value}]`);
-        if (detail) detail.textContent = formatDate(date, { ...long, month: "short" });
+        if (detail) detail.textContent = text;
       }
     };
     update();

@@ -5,6 +5,7 @@ test("starts a year with the full total shown first", async ({ page, unlocked: _
   await page.goto("/today");
   await expect(page).toHaveURL("/start");
   await page.getByLabel("Currency").selectOption("USD");
+  await page.getByLabel("Whole year").check();
   await expect(page.locator("[data-goal]")).toHaveText(/^\$13[34],\d{3}$/);
   await button(page, "Start our year").click();
   await expect(page).toHaveURL("/today");
@@ -14,6 +15,7 @@ test("starts a year with the full total shown first", async ({ page, unlocked: _
 test("starts on January 1, saving each number once", async ({ page, unlocked: _ }) => {
   await page.goto("/start");
   const goal = page.locator("[data-goal]");
+  await page.getByLabel("Whole year").check();
   await expect(goal).toHaveText(/13[34],\d{3}$/);
   await page.getByLabel("One for both").check();
   await expect(goal).toHaveText(/6[67],\d{3}$/);
@@ -76,6 +78,55 @@ test("shows past savings and saves an older number", async ({ page, yearOnDay })
   await button(page, /^We saved it.*day 4$/).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("4 of 365 numbers saved.")).toBeVisible();
+});
+
+test("draws one month, then picks the rest of the year", async ({ page, yearOnDay }) => {
+  await yearOnDay(32, 30, 31);
+  await page.goto("/today");
+  await expect(page.locator("[data-coin] circle")).toHaveCount(31);
+  await button(page, "Draw for day 31").click();
+  await expect(page.locator("[data-amount]")).toHaveText("₱31");
+  await button(page, "We saved it").click();
+  await expect(page.locator("[data-total]")).toHaveText("₱992");
+  await expect(page.locator("[data-draw]")).toBeHidden();
+
+  // The choices are there before and after saving, and survive a refresh.
+  await page.reload();
+  await expect(page.getByText("Pick which numbers to draw next.")).toBeVisible();
+  await expect(button(page, /^1 to (28|29|30|31) /)).toBeVisible();
+  await button(page, /^1 to 334 /).click();
+  await expect(page).toHaveURL("/today");
+  await expect(page.locator("[data-coin] circle")).toHaveCount(334);
+  await button(page, "Draw today's number").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day 32 of 365");
+  await expect(button(page, "We saved it")).toBeVisible();
+});
+
+test("moves to the next coin while the last number isn't saved", async ({
+  page,
+  yearOnDay,
+  sql,
+}) => {
+  await yearOnDay(32, 31, 31);
+  await sql`update draws set saved_at = null where day = 31`;
+  await page.goto("/today");
+  await button(page, /^1 to 334 /).click();
+  await expect(page.locator("[data-coin] circle")).toHaveCount(31);
+  await expect(page.locator("[data-amount]")).toHaveText("₱31");
+  await button(page, "Draw today's number").click();
+  await expect(page.locator("[data-coin] circle")).toHaveCount(334);
+  await expect(page.locator("[data-left-over]")).toHaveText("2 numbers not saved yet");
+});
+
+test("shows the other phone's pick", async ({ page, yearOnDay, context }) => {
+  await yearOnDay(32, 31, 31);
+  const other = await context.newPage();
+  await page.goto("/today");
+  await other.goto("/today");
+  await button(page, /^1 to 334 /).click();
+  await expect(page.locator("[data-coin] circle")).toHaveCount(334);
+  await button(other, /^1 to (28|29|30|31) /).click();
+  await expect(other.locator("[data-coin] circle")).toHaveCount(334);
 });
 
 test("explains a failed draw and lets it be retried", async ({ page, yearOnDay }) => {
@@ -199,10 +250,14 @@ test("keeps out devices without the right key", async ({ page, request, deviceCo
     request.post("/_actions/deleteYear", { headers, multipart: { yearId } }),
     request.post("/_actions/startYear", {
       headers,
-      multipart: { currency: "PHP", timeZone: "UTC", start: "today", shares: "2" },
+      multipart: { currency: "PHP", timeZone: "UTC", start: "today", shares: "2", range: "year" },
+    }),
+    request.post("/_actions/chooseRange", {
+      headers,
+      multipart: { yearId, day: "32", range: "year" },
     }),
   ]);
-  expect(refused.map((response) => response.status())).toEqual([401, 401, 401, 401]);
+  expect(refused.map((response) => response.status())).toEqual([401, 401, 401, 401, 401]);
   const forged = await request.post("/_actions/deleteYear", {
     headers: { Origin: "https://example.test" },
     multipart: { yearId },

@@ -25,7 +25,9 @@ const filters = [
         {formatMoney(saved, year.currency)}
       </p>
       <p class="text-muted">
-        {savedCount} of {year.totalDays} numbers saved. The full coin is {goal}.
+        {savedCount} of {year.totalDays} numbers saved. Filling {
+          year.ranges.length > 1 ? "every coin so far" : "this coin"
+        } adds up to {goal}.
       </p>
     </div>
 

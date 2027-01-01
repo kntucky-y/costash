@@ -1,12 +1,17 @@
 ---
+import { actions } from "astro:actions";
 import DrawPanel from "@/components/DrawPanel.astro";
 import Base from "@/layouts/Base.astro";
 import { loadYear } from "@/lib/load-year";
+
+const chosen = Astro.getActionResult(actions.chooseRange);
+// A conflict means the other phone picked first, so this shows what they picked.
+if (chosen && (!chosen.error || chosen.error.code === "CONFLICT")) return Astro.redirect("/today");
 
 const year = await loadYear(Astro.locals);
 if (!year) return Astro.redirect("/start");
 ---
 
 <Base title="Today">
-  <DrawPanel year={year} />
+  <DrawPanel year={year} choiceFailed={!!chosen} />
 </Base>

@@ -22,8 +22,9 @@ interface Fixtures {
   deviceCookie: { name: string; value: string; url: string };
   /** Makes this browser one of those devices. */
   unlocked: undefined;
-  /** Starts the year so that today is `day`, with the first `drawn` days drawn and saved. */
-  yearOnDay: (day: number, drawn?: number, totalDays?: number) => Promise<string>;
+  /** Starts the year so that today is `day`, with the first `drawn` days drawn and saved. The first
+   * `size` days draw from 1 to `size`. */
+  yearOnDay: (day: number, drawn?: number, size?: number) => Promise<string>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -47,8 +48,8 @@ export const test = base.extend<Fixtures>({
   },
   // Unlocks too, since a year is no use without it.
   yearOnDay: async ({ sql, unlocked: _ }, use) => {
-    await use(async (day, drawn = 0, totalDays = 365) => {
-      const id = await startYearOnDay(sql, day, totalDays);
+    await use(async (day, drawn = 0, size = 365) => {
+      const id = await startYearOnDay(sql, day, 365, size);
       await sql`
         insert into draws (year_id, day, number, saved_at)
         select ${id}, n, n, now() from generate_series(1, ${drawn}::int) as n

@@ -28,6 +28,19 @@ export function daysFrom(start: string) {
   return Math.round((next.getTime() - parse(start)) / DAY_MS);
 }
 
+/** How many days are left in the year's month on this day, counting it. Months run from the start
+ * date. Matches `days_left_in_month` in the database. */
+export function daysLeftInMonth(start: string, day: number) {
+  const [year = 0, month = 0, date = 0] = start.split("-").map(Number);
+  let end = 0;
+  for (let months = 0; end < day; months++) {
+    // Day 0 of a month is the last day of the one before, for starts such as January 31.
+    const last = new Date(Date.UTC(year, month + months + 1, 0)).getUTCDate();
+    end = (Date.UTC(year, month + months, Math.min(date, last)) - parse(start)) / DAY_MS;
+  }
+  return end - day + 1;
+}
+
 /** The next January 1, or the same date when it is one. Matches `start_year` in the database. */
 export const nextJanuary = (date: string) =>
   date.endsWith("-01-01") ? date : `${Number(date.slice(0, 4)) + 1}-01-01`;

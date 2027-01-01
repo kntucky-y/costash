@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COIN_SIZE, layCoin } from "@/lib/coin";
 
-describe.each([365, 366])("a coin of %i", (total) => {
+describe.each([28, 31, 365, 366])("a coin of %i", (total) => {
   const { radius, dots } = layCoin(total);
 
   it("has one dot per number", () => {

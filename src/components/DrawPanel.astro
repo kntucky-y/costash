@@ -1,14 +1,20 @@
 ---
+import { actions } from "astro:actions";
 import Coin from "@/components/Coin.astro";
 import { formatMoney } from "@/lib/money";
 import { describeYear, type Year } from "@/lib/year";
 
 interface Props {
   year: Year;
+  /** Picking the next numbers went wrong. */
+  choiceFailed?: boolean;
 }
 
-const { year } = Astro.props;
+const { year, choiceFailed } = Astro.props;
 const view = describeYear(year);
+const size = view.range?.size ?? year.totalDays;
+const firstDay = view.range?.firstDay ?? 1;
+const coinDraws = year.draws.filter(({ day }) => day >= firstDay && day < firstDay + size);
 const money = (amount: number) => formatMoney(amount, year.currency);
 ---
 
@@ -47,11 +53,32 @@ const money = (amount: number) => formatMoney(amount, year.currency);
         <span class="underline-slide">Mark as not saved</span>
       </button>
     </div>
-    <p data-error role="alert" hidden class="text-danger"></p>
+    {
+      view.choices.length > 0 && (
+        <form method="POST" action={actions.chooseRange} class="grid w-full gap-3 lg:max-w-sm">
+          <input type="hidden" name="yearId" value={year.id} />
+          <input type="hidden" name="day" value={year.draws.length + 1} />
+          {view.choices.map(({ value, label, detail }) => (
+            <button
+              name="range"
+              {value}
+              class="grid rounded-control bg-blue px-6 py-3 text-left text-on-pastel transition duration-200 ease-soft hover:-translate-y-0.5 active:translate-y-0 active:opacity-85"
+            >
+              <span class="text-xl font-bold">{label}</span>
+              <span class="text-sm">{detail}</span>
+            </button>
+          ))}
+        </form>
+      )
+    }
+    <p data-error role="alert" hidden={!choiceFailed} class="text-danger">
+      {choiceFailed && "That didn't go through. Try again in a moment."}
+    </p>
     <a href="/start" data-finished hidden={!view.finished} class="button-main">Start a new year</a>
     <div>
       <p><strong data-total class="tabular-nums">{money(view.saved)}</strong> saved of {view.goal}</p>
       <p data-left-over class="text-sm text-muted">{view.leftOver}</p>
+      {view.choices.length === 0 && !view.finished && <p class="text-sm text-muted">{view.rangeNote}</p>}
     </div>
     <section
       data-recent
@@ -87,9 +114,9 @@ const money = (amount: number) => formatMoney(amount, year.currency);
 
   <div class="relative mx-auto w-full max-w-[min(100%,calc(100dvh-8rem))]">
     <Coin
-      totalDays={year.totalDays}
-      draws={year.draws}
-      label={`Coin made of ${year.totalDays} dots, one for each number. Dots fill in as you save.`}
+      size={size}
+      draws={coinDraws}
+      label={`Coin made of ${size} dots, one for each number. Dots fill in as you save.`}
     />
   </div>
 </section>

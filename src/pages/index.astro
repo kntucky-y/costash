@@ -23,8 +23,8 @@ const problem = result?.error && (problems[result.error.code] ?? "That didn't wo
         Draw a number each day. Save it together.
       </h1>
       <p class="max-w-prose">
-        Every number from 1 to 365 comes up once. Put that amount away, together or one each, and in
-        a year your coin is full.
+        Draw from 1 to 31 for a month, or up to 365 for a year. Each number comes up once. Put that
+        amount away, together or one each, until your coin is full.
       </p>
       <form method="POST" action={actions.unlock} class="grid max-w-sm gap-4">
         <label class="grid gap-2">
@@ -52,7 +52,7 @@ const problem = result?.error && (problems[result.error.code] ?? "That didn't wo
     </div>
     <figure class="mx-auto grid w-full max-w-[min(100%,calc(100dvh-10rem))] gap-4">
       <Coin
-        totalDays={sampleYear.totalDays}
+        size={sampleYear.totalDays}
         draws={sampleYear.draws}
         label="Example coin made of 365 dots, about a third of them filled in"
       />

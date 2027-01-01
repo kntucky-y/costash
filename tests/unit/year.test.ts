@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { sampleYear } from "@/data/sample-year";
 import { connect } from "@/lib/connector";
-import { dateIn, dateOfDay, daysFrom, nextJanuary } from "@/lib/dates";
+import { dateIn, dateOfDay, daysFrom, daysLeftInMonth, nextJanuary } from "@/lib/dates";
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import { describeYear, groupByMonth, type Year } from "@/lib/year";
 
-const year = (today: number, saved: boolean[], totalDays = 365): Year => ({
+const year = (today: number, saved: boolean[], totalDays = 365, size = totalDays): Year => ({
   id: "test",
   currency: "PHP",
   timeZone: "Asia/Manila",
   startDate: "2027-01-30",
   totalDays,
   shares: 2,
+  ranges: [{ firstDay: 1, size }],
   today,
   draws: saved.map((isSaved, index) => ({
     day: index + 1,
@@ -94,6 +95,55 @@ describe("describeYear", () => {
   });
 });
 
+describe("picking the next numbers", () => {
+  const month = Array<boolean>(31).fill(true);
+  // Starts on January 1, like the example everyone thinks of first.
+  const monthly = (today: number, saved = month): Year => ({
+    ...year(today, saved, 365, 31),
+    startDate: "2027-01-01",
+  });
+
+  it("waits for the month to be over", () => {
+    const view = describeYear(monthly(31));
+    expect(view).toMatchObject({ choices: [], goal: "₱992" });
+    expect(view.rangeNote).toBe("Numbers 1 to 31, until January 31");
+    expect(view.note).toBe("Saved. Come back tomorrow for day 32.");
+  });
+
+  it("offers the next month or what's left of the year", () => {
+    const view = describeYear(monthly(32));
+    expect(view).toMatchObject({ shown: null, nextDay: null });
+    expect(view.note).toBe("Pick which numbers to draw next.");
+    expect(view.choices).toEqual([
+      { value: "month", label: "1 to 28", detail: "Until February 28. Adds up to ₱812." },
+      { value: "year", label: "1 to 334", detail: "Until December 31. Adds up to ₱111,890." },
+    ]);
+  });
+
+  it("keeps a full coin until something is drawn on the next one", () => {
+    const picked = (saved: boolean[]) => ({
+      ...monthly(32, saved),
+      ranges: [
+        { firstDay: 1, size: 31 },
+        { firstDay: 32, size: 334 },
+      ],
+    });
+    const view = describeYear(picked(month));
+    expect(view).toMatchObject({ nextDay: 32, choices: [], goal: "₱112,882" });
+    expect(view.range?.size).toBe(334);
+    // Day 31 isn't saved yet, so it stays on screen with its own coin.
+    expect(describeYear(picked(month.with(30, false))).range?.size).toBe(31);
+  });
+
+  it("has one choice in the last month", () => {
+    const view = describeYear({
+      ...monthly(335, Array(334).fill(true)),
+      ranges: [{ firstDay: 1, size: 334 }],
+    });
+    expect(view.choices.map(({ label }) => label)).toEqual(["1 to 31"]);
+  });
+});
+
 it("formats every currency without cents", () => {
   expect(CURRENCIES.map((currency) => formatMoney(1214, currency))).toEqual([
     "₱1,214",
@@ -152,6 +202,22 @@ describe("dates", () => {
     ["2028-03-01", 365],
   ])("starts on %s and lasts %i days", (start, days) => {
     expect(daysFrom(start)).toBe(days);
+  });
+
+  // The same cases as the database test, so the screen promises what the database does.
+  it.each([
+    ["2027-01-01", 1, 31],
+    ["2027-01-01", 32, 28],
+    ["2027-01-01", 40, 20],
+    ["2027-01-01", 335, 31],
+    ["2028-01-01", 32, 29],
+    ["2027-01-15", 1, 31],
+    ["2027-01-31", 1, 28],
+    ["2027-01-31", 29, 31],
+    ["2028-02-29", 1, 29],
+    ["2028-02-29", 336, 30],
+  ])("from %s, day %i has %i days left in its month", (start, day, days) => {
+    expect(daysLeftInMonth(start, day)).toBe(days);
   });
 
   it("finds the next January 1", () => {

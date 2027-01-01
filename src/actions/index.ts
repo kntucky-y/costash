@@ -16,7 +16,7 @@ async function ask<T>(query: PromiseLike<T>) {
     return await query;
   } catch (error) {
     const isRefusal = error instanceof postgres.PostgresError;
-    if (isRefusal && /^(wrong_day|too_early|year_in_progress)$/.test(error.message)) {
+    if (isRefusal && /^(wrong_day|too_early|no_range|year_in_progress)$/.test(error.message)) {
       throw new ActionError({ code: "CONFLICT" });
     }
     if (isRefusal && /^(year_not_found|draw_not_found)$/.test(error.message)) {
@@ -27,6 +27,8 @@ async function ask<T>(query: PromiseLike<T>) {
   }
 }
 
+/** One month's numbers, or those for the rest of the year. */
+const range = z.enum(["month", "year"]);
 const day = z.number().int().min(1).max(366);
 
 export const server = {
@@ -65,12 +67,26 @@ export const server = {
       timeZone: z.string().min(1).max(64),
       start: z.enum(["today", "january"]),
       shares: z.number().int().min(1).max(2),
+      range,
     }),
-    handler: async ({ currency, timeZone, start, shares }, { locals }) => {
+    handler: async ({ currency, timeZone, start, shares, range }, { locals }) => {
       requireUnlocked(locals);
       await ask(
-        sql`select start_year(${currency}, ${timeZone}, ${shares}, ${start === "january"})`,
+        sql`
+          select start_year(
+            ${currency}, ${timeZone}, ${shares}, ${start === "january"}, ${range === "month"}
+          )
+        `,
       );
+    },
+  }),
+
+  chooseRange: defineAction({
+    accept: "form",
+    input: z.object({ yearId: z.uuid(), day, range }),
+    handler: async ({ yearId, day, range }, { locals }) => {
+      requireUnlocked(locals);
+      await ask(sql`select choose_range(${yearId}, ${day}, ${range === "month"})`);
     },
   }),
 
