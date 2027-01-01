@@ -27,21 +27,24 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
 
 <p align="center">
   <img src=".github/readme/today.webp" width="50%" alt="The Today page in the light theme, with a line from the drawn number to its dot in the coin" /><!--
-  --><img src=".github/readme/full-coin.webp" width="50%" alt="The Today page in the dark theme on day 365, with every dot in the coin filled" />
+  --><img src=".github/readme/pick.webp" width="50%" alt="The Today page in the dark theme after a full month, offering the next month's numbers or the rest of the year's" />
 </p>
 
 <p align="center"><sub>All the savings shown are made up.</sub></p>
 
 ## Features
 
-| Saving                                                                              | Looking back                                                    | All around                                                   |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| Every number from 1 to 365 comes up once, or to 366 when the year has a February 29 | A coin with one dot for each number, which fills in as you save | One coin and history on both phones, with no accounts        |
-| Save each number once together, or once each                                        | Every number by month, with what's not saved yet                | Light and dark themes that follow your device, with a toggle |
-| Start the day you set it up, or on January 1                                        | Mark an older number as saved, or undo it                       | Eight currencies, always at face value                       |
-| Missed days wait, so you can catch up any time                                      | Your total so far, next to the full goal                        | Still versions of every animation for reduced motion         |
+| Saving                                                                           | Looking back                                                    | All around                                                   |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save | One coin and history on both phones, with no accounts        |
+| Save each number once together, or once each                                     | Every number by month, with what's not saved yet                | Light and dark themes that follow your device, with a toggle |
+| Start the day you set it up, or on January 1                                     | Mark an older number as saved, or undo it                       | Eight currencies, always at face value                       |
+| Missed days wait, so you can catch up any time                                   | Your total so far, next to the full goal                        | Still versions of every animation for reduced motion         |
 
-A 365-day year adds up to 66,795 in your currency, or 133,590 if you each save every number.
+**Which numbers you draw.** Each number in a range comes up once. After a month, you pick again: the next
+month's numbers, or one for every day left in the year. Draw 1 to 31 in January, for example, and the rest
+of a 365-day year is 1 to 334. Drawing 1 to 365 from the start adds up to 66,795 in your currency, or
+133,590 if you each save every number. Smaller ranges add up to less.
 
 **How the draw works.** The database picks a random number from the ones you haven't drawn, then stores
 it before you see it. Refreshing, or tapping on both phones at once, gives the same number. The next draw
