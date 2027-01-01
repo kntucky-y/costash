@@ -30,6 +30,8 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
   --><img src=".github/readme/pick.webp" width="50%" alt="The Today page in the dark theme after a full month, offering the next month's numbers or the rest of the year's" />
 </p>
 
+<img src=".github/readme/history.webp" width="100%" alt="The History page in the light theme, with a December calendar where saved days are green and one unsaved day is not" />
+
 <p align="center"><sub>All the savings shown are made up.</sub></p>
 
 ## Features
