@@ -30,6 +30,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page, "drawn");
       await page.goto("/history");
       await expectAccessible(page, "/history");
+      await page.goto("/history?day=12");
+      await expectAccessible(page, "a day without a number");
       await sql`delete from years`;
       await yearOnDay(32, 31, 31);
       await page.goto("/today");

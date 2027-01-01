@@ -126,30 +126,56 @@ export function describeYear(year: Year, keepLast = false) {
   };
 }
 
-/** Every draw, newest first, grouped by month with what was saved in each. */
-export function groupByMonth(year: Year, onlyUnsaved = false) {
-  const { draws, startDate, timeZone, currency, shares } = year;
-  const months = new Map<string, Draw[]>();
-  for (const draw of draws.toReversed()) {
-    if (onlyUnsaved && draw.savedAt) continue;
-    const month = dateOfDay(startDate, draw.day).slice(0, 7);
-    months.set(month, [...(months.get(month) ?? []), draw]);
-  }
-  return [...months].map(([month, entries]) => ({
-    name: formatDate(`${month}-01`, { month: "long", year: "numeric" }),
-    saved: formatMoney(sumSaved(entries, shares), currency),
-    entries: entries.map((draw) => ({
-      day: draw.day,
-      date: formatDate(dateOfDay(startDate, draw.day), {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      }),
-      amount: formatMoney(draw.number * shares, currency),
-      each: shares === 2 ? formatMoney(draw.number, currency) : null,
-      savedOn:
-        draw.savedAt &&
-        formatDate(dateIn(timeZone, new Date(draw.savedAt)), { month: "short", day: "numeric" }),
-    })),
-  }));
+/** The calendar month around a day of the year, with what was saved on each date. */
+export function calendarMonth(year: Year, chosenDay: number) {
+  const { draws, startDate, timeZone, currency, shares, today, totalDays } = year;
+  const open = Math.min(today, totalDays);
+  const selected = Math.min(Math.max(chosenDay, 1), Math.max(open, 1));
+  const [yearNumber = 0, month = 0, date = 0] = dateOfDay(startDate, selected)
+    .split("-")
+    .map(Number);
+  // Can be below 1, when the year starts later in this month.
+  const firstDay = selected - date + 1;
+  const length = new Date(Date.UTC(yearNumber, month, 0)).getUTCDate();
+  const nextMonth = firstDay + length;
+  const link = (day: number) => ({
+    day,
+    name: formatDate(dateOfDay(startDate, day), { month: "long", year: "numeric" }),
+  });
+
+  return {
+    ...link(selected),
+    saved: formatMoney(
+      sumSaved(
+        draws.filter(({ day }) => day >= firstDay && day < nextMonth),
+        shares,
+      ),
+      currency,
+    ),
+    /** Empty cells before the 1st, in weeks that start on Sunday. */
+    blanks: new Date(Date.UTC(yearNumber, month - 1, 1)).getUTCDay(),
+    previous: firstDay > 1 ? link(firstDay - 1) : null,
+    next: nextMonth <= open ? link(nextMonth) : null,
+    days: Array.from({ length }, (_, index) => {
+      const day = firstDay + index;
+      const draw = draws[day - 1];
+      return {
+        day,
+        date: index + 1,
+        name: formatDate(dateOfDay(startDate, day), {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        }),
+        /** Days that haven't come yet, or are outside the year, can't be opened. */
+        isOpen: day >= 1 && day <= open,
+        isToday: day === today,
+        amount: draw ? formatMoney(draw.number * shares, currency) : null,
+        each: draw && shares === 2 ? formatMoney(draw.number, currency) : null,
+        savedOn: draw?.savedAt
+          ? formatDate(dateIn(timeZone, new Date(draw.savedAt)), { month: "short", day: "numeric" })
+          : null,
+      };
+    }),
+  };
 }

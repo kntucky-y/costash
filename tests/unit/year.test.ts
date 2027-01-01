@@ -3,7 +3,7 @@ import { sampleYear } from "@/data/sample-year";
 import { connect } from "@/lib/connector";
 import { dateIn, dateOfDay, daysFrom, daysLeftInMonth, nextJanuary } from "@/lib/dates";
 import { CURRENCIES, formatMoney } from "@/lib/money";
-import { describeYear, groupByMonth, type Year } from "@/lib/year";
+import { calendarMonth, describeYear, type Year } from "@/lib/year";
 
 const year = (today: number, saved: boolean[], totalDays = 365, size = totalDays): Year => ({
   id: "test",
@@ -79,7 +79,7 @@ describe("describeYear", () => {
     const view = describeYear(together);
     expect(view).toMatchObject({ saved: 10, goal: "₱66,795" });
     expect(view.note).toBe("Save this amount once, together.");
-    expect(groupByMonth(together)[0]?.entries[0]).toMatchObject({ amount: "₱11", each: null });
+    expect(calendarMonth(together, 2).days[30]).toMatchObject({ amount: "₱11", each: null });
   });
 
   it.each([0, -40])("waits for a year that hasn't started (day %i)", (today) => {
@@ -166,22 +166,35 @@ it("never repeats a number in the sample", () => {
   expect(new Set(sampleYear.draws.map((draw) => draw.number)).size).toBe(sampleYear.draws.length);
 });
 
-describe("groupByMonth", () => {
-  it("totals what was saved in each month, newest first", () => {
-    const months = groupByMonth(year(4, [true, true, true, false]));
-    expect(months.map(({ name, saved }) => [name, saved])).toEqual([
-      ["February 2027", "₱24"],
-      ["January 2027", "₱42"],
-    ]);
-    expect(months[0]?.entries).toEqual([
-      { day: 4, date: "Tue, Feb 2", amount: "₱26", each: "₱13", savedOn: null },
-      { day: 3, date: "Mon, Feb 1", amount: "₱24", each: "₱12", savedOn: "Feb 1" },
+describe("calendarMonth", () => {
+  const started = year(5, [true, true, true, false]);
+
+  it("lays out a month with what was saved on each date", () => {
+    const february = calendarMonth(started, 4);
+    // February 1, 2027 is a Monday.
+    expect(february).toMatchObject({ name: "February 2027", saved: "₱24", blanks: 1, next: null });
+    expect(february.previous).toEqual({ day: 2, name: "January 2027" });
+    expect(february.days).toHaveLength(28);
+    expect(february.days.slice(0, 4)).toMatchObject([
+      { day: 3, date: 1, amount: "₱24", each: "₱12", savedOn: "Feb 1", isOpen: true },
+      { day: 4, date: 2, amount: "₱26", savedOn: null, isOpen: true },
+      { day: 5, date: 3, amount: null, isOpen: true, isToday: true },
+      { day: 6, date: 4, amount: null, isOpen: false },
     ]);
   });
 
-  it("can show only what isn't saved yet", () => {
-    const months = groupByMonth(year(4, [true, true, true, false]), true);
-    expect(months.flatMap(({ entries }) => entries.map(({ day }) => day))).toEqual([4]);
+  it("closes the dates before the year starts", () => {
+    const january = calendarMonth(started, 1);
+    expect(january).toMatchObject({ saved: "₱42", previous: null, next: { day: 3 } });
+    expect(january.days.filter(({ isOpen }) => isOpen).map(({ date }) => date)).toEqual([30, 31]);
+  });
+
+  it("stays inside the year", () => {
+    expect(calendarMonth(started, 300).day).toBe(5);
+    expect(calendarMonth(year(-3, []), 1)).toMatchObject({ day: 1, previous: null, next: null });
+    const over = calendarMonth(year(400, []), 365);
+    expect(over).toMatchObject({ name: "January 2028", next: null });
+    expect(over.days.filter(({ isOpen }) => isOpen)).toHaveLength(29);
   });
 });
 

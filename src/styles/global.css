@@ -44,6 +44,7 @@
   --color-muted: var(--muted);
   --color-blue: var(--blue);
   --color-green: var(--green);
+  --color-green-edge: var(--green-edge);
   --color-on-pastel: var(--on-pastel);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);

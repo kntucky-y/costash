@@ -1,103 +1,164 @@
 ---
+import Icon from "@/components/Icon.astro";
 import Base from "@/layouts/Base.astro";
 import { loadYear } from "@/lib/load-year";
 import { formatMoney } from "@/lib/money";
-import { describeYear, groupByMonth } from "@/lib/year";
+import { calendarMonth, describeYear } from "@/lib/year";
 
 const year = await loadYear(Astro.locals);
 if (!year) return Astro.redirect("/start");
 
-const onlyUnsaved = Astro.url.searchParams.get("show") === "unsaved";
-const months = groupByMonth(year, onlyUnsaved);
+const asked = Number(Astro.url.searchParams.get("day"));
+const month = calendarMonth(year, Number.isInteger(asked) && asked > 0 ? asked : year.draws.length);
 const { saved, goal } = describeYear(year);
-const savedCount = year.draws.filter((draw) => draw.savedAt).length;
-const filters = [
-  { label: "All", href: "/history", current: !onlyUnsaved },
-  { label: "Not saved yet", href: "/history?show=unsaved", current: onlyUnsaved },
-];
+const unsaved = year.draws.filter((draw) => !draw.savedAt);
+const arrows = [
+  { to: month.previous, label: "Previous month", icon: "left" },
+  { to: month.next, label: "Next month", icon: "right" },
+] as const;
 ---
 
 <Base title="History">
-  <div class="mx-auto grid max-w-2xl gap-8 px-6 py-8 max-[374px]:px-3 lg:py-12">
-    <div class="grid gap-2">
+  <div
+    class="mx-auto grid max-w-5xl gap-8 px-6 py-8 max-[374px]:px-3 lg:grid-cols-[336px_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:py-12"
+  >
+    <div class="grid content-start justify-items-start gap-2">
       <h1 class="text-xl font-bold">Your savings so far</h1>
-      <p class="text-6xl leading-none font-extrabold tracking-tight tabular-nums lg:text-8xl">
+      <p class="text-6xl leading-none font-extrabold tracking-tight tabular-nums lg:text-7xl">
         {formatMoney(saved, year.currency)}
       </p>
       <p class="text-muted">
-        {savedCount} of {year.totalDays} numbers saved. Filling {
+        {year.draws.length - unsaved.length} of {year.totalDays} numbers saved. Filling {
           year.ranges.length > 1 ? "every coin so far" : "this coin"
         } adds up to {goal}.
       </p>
+      {
+        unsaved[0] && (
+          <a href={`/history?day=${unsaved[0].day}`} class="button-main button-quiet mt-2">
+            Find {unsaved.length} not saved yet
+          </a>
+        )
+      }
     </div>
 
-    <nav aria-label="Filter" class="flex gap-6">
-      {
-        filters.map(({ label, href, current }) => (
-          <a {href} aria-current={current ? "true" : undefined} class="py-2">
-            <span class="underline-slide">{label}</span>
-          </a>
-        ))
-      }
-    </nav>
-
-    <p data-error role="alert" hidden class="text-danger"></p>
-
-    {
-      months.length === 0 && (
-        <p>
-          {onlyUnsaved
-            ? "Every number you've drawn is saved."
-            : "Nothing here yet. Draw your first number on the Today page."}
-        </p>
-      )
-    }
-    {
-      months.map((month) => (
-        <section class="rounded-card border border-line bg-surface px-4 max-[374px]:px-3 pt-4 pb-2 lg:px-6">
-          <div class="flex items-center justify-between gap-4 border-b border-line pb-2">
-            <h2 class="font-bold">{month.name}</h2>
-            {!onlyUnsaved && (
-              <p class="rounded-full bg-green px-3 text-sm font-bold text-on-pastel tabular-nums">
-                {month.saved} saved
-              </p>
-            )}
-          </div>
-          <ul class="divide-y divide-line">
-            {month.entries.map(({ day, date, amount, each, savedOn }) => (
-              <li class="grid grid-cols-[1fr_auto_104px] items-center gap-3 max-[374px]:grid-cols-[1fr_auto_88px] max-[374px]:gap-2 py-2">
-                <div>
-                  <p>{date}</p>
-                  <p class="text-sm whitespace-nowrap text-muted">
-                    {savedOn ? `Saved ${savedOn}` : "Not saved"}
-                  </p>
-                </div>
-                <div class="text-right tabular-nums">
-                  <p class="text-xl font-bold">{amount}</p>
-                  {each && <p class="text-sm whitespace-nowrap text-muted">{each} each</p>}
-                </div>
+    <section
+      aria-labelledby="month"
+      class="rounded-card border border-line bg-surface p-4 max-[374px]:p-2 lg:row-span-2 lg:self-start lg:p-6"
+    >
+      <div class="flex items-center justify-between gap-3 pb-4">
+        <div>
+          <h2 id="month" class="text-xl font-bold">{month.name}</h2>
+          <p class="text-sm text-muted tabular-nums">{month.saved} saved</p>
+        </div>
+        <div class="flex gap-2">
+          {
+            arrows.map(({ to, label, icon }) => (
+              <a
+                href={to ? `/history?day=${to.day}` : undefined}
+                role="link"
+                aria-disabled={to ? undefined : "true"}
+                aria-label={to ? `${label}, ${to.name}` : label}
+                class="button-main button-quiet w-12 px-0 aria-disabled:pointer-events-none aria-disabled:opacity-40"
+              >
+                <Icon name={icon} class="size-5" />
+              </a>
+            ))
+          }
+        </div>
+      </div>
+      <div aria-hidden="true" class="grid grid-cols-7 pb-2 text-center text-sm text-muted">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => <span>{name}</span>)}
+      </div>
+      <ol class="grid grid-cols-7 gap-1 lg:gap-2">
+        {
+          month.days.map(({ day, date, name, isOpen, isToday, amount, savedOn }, index) => (
+            <li style={index === 0 ? `grid-column-start: ${month.blanks + 1}` : undefined}>
+              {isOpen ? (
                 <button
                   type="button"
-                  data-set-saved={savedOn ? "false" : "true"}
-                  data-day={day}
+                  data-pick={day}
+                  aria-pressed={day === month.day ? "true" : "false"}
+                  aria-current={isToday ? "date" : undefined}
+                  aria-label={`${name}, ${amount ? `${amount}, ${savedOn ? "saved" : "not saved"}` : "not drawn"}`}
                   class:list={[
-                    "min-h-11 rounded-control text-sm transition-opacity aria-busy:opacity-60",
-                    savedOn ? "text-muted" : "bg-green font-bold text-on-pastel",
+                    "grid h-12 w-full content-center rounded-control border text-center leading-tight tabular-nums ring-text ring-offset-2 ring-offset-surface transition duration-200 ease-soft hover:-translate-y-0.5 active:translate-y-0 aria-pressed:ring-2 sm:h-16 lg:h-20",
+                    savedOn
+                      ? "border-green-edge bg-green text-on-pastel"
+                      : amount
+                        ? "border-text"
+                        : "border-dashed border-muted text-muted",
                   ]}
                 >
-                  <span class={savedOn ? "underline-slide" : undefined}>
-                    {savedOn ? "Undo" : "We saved it"}
-                  </span>
-                  <span class="sr-only">
-                    , {amount} from day {day}
-                  </span>
+                  <span class="font-bold">{date}</span>
+                  {amount && <span class="text-xs sm:text-sm">{amount}</span>}
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
+              ) : (
+                <span class="grid h-12 place-items-center text-muted sm:h-16 lg:h-20">{date}</span>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+      <ul class="flex flex-wrap gap-x-4 gap-y-1 pt-4 text-sm text-muted">
+        {
+          [
+            { label: "Saved", look: "border-green-edge bg-green" },
+            { label: "Not saved yet", look: "border-text" },
+            { label: "Not drawn yet", look: "border-dashed border-muted" },
+          ].map(({ label, look }) => (
+            <li class="flex items-center gap-2">
+              <span class:list={["size-4 rounded-[4px] border", look]} />
+              {label}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <div class="grid content-start gap-4">
+      <div aria-live="polite" data-details>
+        {
+          month.days
+            .filter(({ day, isOpen }) => isOpen || day === month.day)
+            .map(({ day, name, isOpen, amount, each, savedOn }) => (
+              <section
+                data-detail={day}
+                hidden={day !== month.day}
+                class="rounded-card border border-line bg-surface p-4 lg:p-6"
+              >
+                <h2 class="font-bold">{name}</h2>
+                {amount ? (
+                  <>
+                    <p class="text-4xl font-extrabold tracking-tight tabular-nums">{amount}</p>
+                    <p class="pb-4 text-sm text-muted">
+                      {each && `${each} each. `}
+                      {savedOn ? `Saved ${savedOn}.` : "Not saved yet."}
+                    </p>
+                    <button
+                      type="button"
+                      data-set-saved={savedOn ? "false" : "true"}
+                      data-day={day}
+                      class:list={["button-main w-full", savedOn ? "button-quiet" : "button-green"]}
+                    >
+                      {savedOn ? "Mark as not saved" : "We saved it"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p class="pb-4 text-muted">
+                      {isOpen ? "No number drawn for this day yet." : "Your year hasn't started yet."}
+                    </p>
+                    <a href="/today" class="button-main w-full">
+                      Go to Today
+                    </a>
+                  </>
+                )}
+              </section>
+            ))
+        }
+      </div>
+      <p data-error role="alert" hidden class="text-danger"></p>
+    </div>
   </div>
   <div data-year-id={year.id} hidden></div>
 </Base>
@@ -113,6 +174,21 @@ const filters = [
     if (!document.hidden) location.reload();
   });
 
+  const picks = document.querySelectorAll<HTMLButtonElement>("[data-pick]");
+  for (const pick of picks) {
+    pick.addEventListener("click", () => {
+      for (const other of picks) other.ariaPressed = String(other === pick);
+      for (const detail of document.querySelectorAll<HTMLElement>("[data-detail]")) {
+        detail.hidden = detail.dataset.detail !== pick.dataset.pick;
+      }
+      if (problem) problem.hidden = true;
+      // Keeps the day open when the page loads again after saving.
+      history.replaceState(null, "", `/history?day=${pick.dataset.pick}`);
+      // On phones the details sit below the calendar.
+      document.querySelector("[data-details]")?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-set-saved]")) {
     button.addEventListener("click", async () => {
       if (button.ariaBusy === "true") return;
@@ -120,7 +196,7 @@ const filters = [
       try {
         const saved = button.dataset.setSaved === "true";
         await actions.setSaved.orThrow({ yearId, day: Number(button.dataset.day), saved });
-        // Totals, months and filters all change, so the server draws the page again.
+        // The totals and the calendar change, so the server draws the page again.
         location.reload();
       } catch {
         button.ariaBusy = null;

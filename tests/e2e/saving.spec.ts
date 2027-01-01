@@ -71,13 +71,35 @@ test("shows past savings and saves an older number", async ({ page, yearOnDay })
 
   await page.getByRole("link", { name: "See all" }).click();
   await expect(page.getByText("3 of 365 numbers saved.")).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveCount(5);
 
-  await page.getByRole("link", { name: "Not saved yet" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(2);
-  await button(page, /^We saved it.*day 4$/).click();
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  // Goes to the oldest one, which can be in the month before.
+  await page.getByRole("link", { name: "Find 2 not saved yet" }).click();
+  await expect(page).toHaveURL("/history?day=4");
+  const picked = page.locator("[data-pick][aria-pressed=true]");
+  await expect(picked).toHaveAccessibleName(/not saved$/);
+  await button(page, "We saved it").click();
   await expect(page.getByText("4 of 365 numbers saved.")).toBeVisible();
+  await expect(picked).toHaveAccessibleName(/, saved$/);
+  await button(page, "Mark as not saved").click();
+  await expect(page.getByText("3 of 365 numbers saved.")).toBeVisible();
+});
+
+test("moves between months and opens a day", async ({ page, yearOnDay }) => {
+  await yearOnDay(70, 65);
+  await page.goto("/history");
+  const month = page.getByRole("heading", { level: 2 }).first();
+  const latest = (await month.textContent()) ?? "";
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(month).not.toHaveText(latest);
+  const day = page.locator("[data-pick]").first();
+  await day.click();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-detail]:visible")).toHaveCount(1);
+  await page.reload();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/history?day=70");
+  await expect(page.getByRole("link", { name: "Next month" })).toBeDisabled();
+  await expect(page.getByText("No number drawn for this day yet.")).toBeVisible();
 });
 
 test("draws one month, then picks the rest of the year", async ({ page, yearOnDay }) => {
