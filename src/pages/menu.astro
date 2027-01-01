@@ -28,7 +28,7 @@ const year = await loadYear(Astro.locals);
     {
       year && (
         <details class="border-y border-line py-4">
-          <summary class="cursor-pointer font-bold">Delete this year</summary>
+          <summary class="button-main button-quiet cursor-pointer text-danger">Delete this year</summary>
           <form method="POST" action={actions.deleteYear} class="grid justify-items-start gap-4 pt-4">
             <p>
               This removes all {year.draws.length} numbers you've drawn and your savings history, for

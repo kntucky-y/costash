@@ -49,9 +49,12 @@ const money = (amount: number) => formatMoney(amount, year.currency);
         class:list={["button-main max-lg:w-full", view.shown && !view.shown.savedAt && "button-quiet"]}
         >{view.drawLabel}</button
       >
-      <button type="button" data-undo hidden={!view.shown?.savedAt} class="min-h-12 px-3">
-        <span class="underline-slide">Mark as not saved</span>
-      </button>
+      <button
+        type="button"
+        data-undo
+        hidden={!view.shown?.savedAt}
+        class="button-main button-quiet max-lg:w-full">Mark as not saved</button
+      >
     </div>
     {
       view.choices.length > 0 && (
@@ -85,9 +88,9 @@ const money = (amount: number) => formatMoney(amount, year.currency);
       hidden={view.recent.length === 0}
       class="w-full rounded-card border border-line bg-surface px-6 py-4 lg:max-w-sm"
     >
-      <div class="flex items-baseline justify-between border-b border-line pb-2">
+      <div class="flex items-center justify-between border-b border-line pb-3">
         <h2 class="font-bold">Recent savings</h2>
-        <a href="/history" class="py-1 text-sm"><span class="underline-slide">See all</span></a>
+        <a href="/history" class="button-main button-quiet min-h-11 px-4 text-sm">See all</a>
       </div>
       <ul class="divide-y divide-line">
         {
