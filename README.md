@@ -23,7 +23,7 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
 
 ## Screenshots
 
-<img src=".github/readme/screens.webp" width="100%" alt="Opening the coin with a passphrase, setting up the year, the number drawn today, and the savings history" />
+<img src=".github/readme/screens.webp" width="100%" alt="Opening the coin with a passphrase, setting up the year, the number drawn today, and the savings calendar" />
 
 <p align="center">
   <img src=".github/readme/today.webp" width="50%" alt="The Today page in the light theme, with a line from the drawn number to its dot in the coin" /><!--
@@ -37,8 +37,8 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
 | Saving                                                                           | Looking back                                                      | All around                                                   |
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
 | Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save   | One coin and history on both phones, with no accounts        |
-| Save each number once together, or once each                                     | Every number by month, with what's not saved yet                  | Light and dark themes that follow your device, with a toggle |
-| Start the day you set it up, or on January 1                                     | Mark an older number as saved, or undo it                         | Eight currencies, always at face value                       |
+| Save each number once together, or once each                                     | A calendar of each month, where saved days turn green             | Light and dark themes that follow your device, with a toggle |
+| Start the day you set it up, or on January 1                                     | Tap any day to mark it saved or not saved                         | Eight currencies, always at face value                       |
 | Missed days wait, so you can catch up any time                                   | Your total for the year, next to what your coins so far add up to | Still versions of every animation for reduced motion         |
 
 **Which numbers you draw.** Each number in a range comes up once. After a month, you pick again: the next
