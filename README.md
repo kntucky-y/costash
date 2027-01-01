@@ -34,12 +34,12 @@ couple [runs their own copy](#run-your-own-copy), so your savings stay in your o
 
 ## Features
 
-| Saving                                                                           | Looking back                                                      | All around                                                   |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save   | One coin and history on both phones, with no accounts        |
-| Save each number once together, or once each                                     | A calendar of each month, where saved days turn green             | Light and dark themes that follow your device, with a toggle |
-| Start the day you set it up, or on January 1                                     | Tap any day to mark it saved or not saved                         | Eight currencies, always at face value                       |
-| Missed days wait, so you can catch up any time                                   | Your total for the year, next to what your coins so far add up to | Still versions of every animation for reduced motion         |
+| Saving                                                                           | Looking back                                                        | All around                                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Draw from a month's numbers, such as 1 to 31, or from the whole year's, 1 to 365 | A coin with one dot for each number, which fills in as you save     | One coin and history on both phones, with no accounts        |
+| Save each number once together, or once each                                     | A calendar of each month, where saved days turn green               | Light and dark themes that follow your device, with a toggle |
+| Start the day you set it up, or on January 1                                     | Tap a drawn day to mark it saved, or find the oldest one that isn't | Eight currencies, always at face value                       |
+| Missed days wait, so you can catch up any time                                   | Your total for the year, next to what your coins so far add up to   | Still versions of every animation for reduced motion         |
 
 **Which numbers you draw.** Each number in a range comes up once. After a month, you pick again: the next
 month's numbers, or one for every day left in the year. Draw 1 to 31 in January, for example, and the rest
@@ -121,6 +121,12 @@ When you sync your fork, look for new files in [`database/updates`](database/upd
 one once in Neon's SQL editor, in order, **before** you sync. A database made from the latest
 `schema.sql` already has them.
 
+A local database needs the new ones too. Run each once, with its own file name:
+
+```bash
+docker compose exec -T database psql -U postgres -d costash < database/updates/003-monthly-draws.sql
+```
+
 </details>
 
 ## Getting started
@@ -135,6 +141,12 @@ npm run dev          # http://localhost:4321
 ```
 
 The local passphrase is `only-for-local-testing`.
+
+To stop, press Ctrl + C where the site is running, then stop the database. Your local data is kept.
+
+```bash
+docker compose stop
+```
 
 <details>
 <summary><b>Scripts</b></summary>
